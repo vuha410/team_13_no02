@@ -8,7 +8,7 @@
 |---|---|---|
 | Vũ Thị Hà | Team Leader - C | Giảng đường và thời khóa biểu |
 | Nguyễn Văn Thắng | Developer A | Tài khoản và phân quyền |
-| Vũ Thị Hà | Developer B | Phòng học và môn học |
+| Trần Văn Duy | Developer B | Phòng học và môn học |
 
 ## Công nghệ
 
