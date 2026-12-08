@@ -36,10 +36,10 @@
 
 ## Cài đặt cơ sở dữ liệu
 
-Từ thư mục gốc repository, dùng MySQL và tài khoản có quyền tạo cơ sở dữ liệu. Thay `root` bằng tài khoản MySQL cục bộ nếu cần. Nếu đã có cơ sở dữ liệu `final_course`, hãy chọn tên mới và cập nhật cấu hình kết nối tương ứng.
+Từ thư mục gốc repository, dùng MySQL 8.4 và tài khoản có quyền tạo cơ sở dữ liệu. Thay `root` bằng tài khoản MySQL cục bộ nếu cần. Nếu đã có cơ sở dữ liệu `final_course`, hãy chọn tên mới và cập nhật cấu hình kết nối tương ứng.
 
 ```bash
-mysql -u root -p -e 'CREATE DATABASE final_course CHARACTER SET utf8mb4;'
+mysql -u root -p -e 'CREATE DATABASE final_course CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;'
 mysql -u root -p --default-character-set=utf8mb4 final_course < database/schema.sql
 mysql -u root -p --default-character-set=utf8mb4 final_course < database/seed.sql
 ```
