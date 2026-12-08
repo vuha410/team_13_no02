@@ -2,8 +2,10 @@
 SET NAMES utf8mb4;
 START TRANSACTION;
 
--- Only the demo staff account is seeded.
--- Seed the demo admin after Developer A confirms the legacy password format.
+-- Admin demo uses the legacy MD5 format required by No2.
+INSERT INTO admins (login_id, password, actived_flag, updated, created) VALUES
+    ('admin_demo', MD5('Demo-Admin-No2-2026!'), 1, NOW(), NOW());
+
 INSERT INTO users (id, email, password, name, status, activation_token, updated, created) VALUES
     (1, 'giaovu.demo@example.test',
      '$2b$12$PiFc7LSD9jztle8O0JBxGuHVxMPLvBiaDtG2EoZ70MXloNcgFvr/q',
