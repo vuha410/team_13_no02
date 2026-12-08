@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../common/api.php';
+require_once __DIR__ . '/../common/db.php';
 require_once __DIR__ . '/../model/catalog.php';
 
 class CatalogController
