@@ -23,3 +23,7 @@
    ```bash
    npm run build
    ```
+
+### Các màn hình đã triển khai
+
+- `/admin/classrooms` -> `src/views/admin/ClassroomListView.vue`: Tìm kiếm, lọc, phân trang và xóa phòng học (dành cho admin).
