@@ -11,7 +11,7 @@ declare(strict_types=1);
 // Usage at the top of a controller, after api_init():
 //   $admin = require_admin();   // 401 if not signed in, 403 if signed in as user
 //   $user  = require_user();    // 401 if not signed in or inactive, 403 if signed in as admin
-// See final-api/AUTH.md for the full guide.
+// See final-api/README.md for the full guide.
 
 require_once __DIR__ . '/api.php';
 require_once __DIR__ . '/db.php';

@@ -1,8 +1,12 @@
-# Hướng dẫn dùng `auth.php`
+# final-api
+
+PHP API của đồ án No2. Chạy từ thư mục này: `php -S 127.0.0.1:8000`. Cấu hình DB trong `app/common/db.php`; tạo DB và import dữ liệu theo `database/README.md`.
+
+## Xác thực và phân quyền (`auth.php`)
 
 File: `final-api/app/common/auth.php`. Dùng chung cho mọi API PHP. Phân quyền kiểm tra **phía server**, không dựa vào việc ẩn menu ở Vue.
 
-## Cách dùng
+### Cách dùng
 
 ```php
 require_once __DIR__ . '/../common/auth.php';   // đã nạp api.php và db.php
@@ -15,7 +19,7 @@ $user  = require_user();    // API chỉ dành cho giáo vụ (user)
 
 Đặt ngay đầu controller, trước khi đọc dữ liệu gửi lên.
 
-## Hàm
+### Hàm
 
 | Hàm | Trả về / hành vi |
 |---|---|
@@ -28,7 +32,7 @@ $user  = require_user();    // API chỉ dành cho giáo vụ (user)
 | `auth_sign_out_admin()` / `auth_sign_out_user()` | Đăng xuất từng vai trò |
 | `auth_destroy_session()` | Hủy toàn bộ session và cookie |
 
-## Mã lỗi (JSON theo `api.php`)
+### Mã lỗi (JSON theo `api.php`)
 
 | Tình huống | HTTP | Vue nên |
 |---|---|---|
@@ -37,13 +41,13 @@ $user  = require_user();    // API chỉ dành cho giáo vụ (user)
 
 Lỗi trả dạng `{"success": false, "code": 401, "message": "...", "data": null, "errors": {}}`.
 
-## Session
+### Session
 
 - Hai khóa tách biệt: `$_SESSION['admin']` và `$_SESSION['user']`; đăng nhập vai trò này sẽ xóa vai trò kia.
 - Cookie `NO2SESSID`, `HttpOnly`, `SameSite=Lax`. Vue gọi API với `credentials: 'include'`.
 - Mỗi request của user đọc lại `status` trong DB; tài khoản bị khóa thì bị chặn ngay, không cần chờ đăng xuất.
 
-## Ví dụ
+### Ví dụ
 
 ```php
 api_init();
