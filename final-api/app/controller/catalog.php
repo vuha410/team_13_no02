@@ -1,8 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../common/api.php';
-require_once __DIR__ . '/../common/db.php';
+require_once __DIR__ . '/../common/auth.php';
 require_once __DIR__ . '/../model/catalog.php';
 
 class CatalogController
@@ -29,6 +28,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     require_method(['GET']);
 
-    // Issue #3 will supply the server-side role check before opening this route.
-    throw new ApiException(503, 'Catalog API is unavailable.');
+    if (current_account() === null) {
+        throw new ApiException(401, 'Please sign in to continue.');
+    }
+
+    (new CatalogController(new CatalogModel(db())))->index($_GET);
 }
