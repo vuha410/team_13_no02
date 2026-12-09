@@ -56,7 +56,7 @@ export function setUnauthorizedHandler(handler) {
  * @returns {string}
  */
 export function getApiBaseUrl() {
-  const raw = import.meta.env.VITE_API_BASE_URL || DEFAULT_BASE_URL
+  const raw = import.meta.env?.VITE_API_BASE_URL || DEFAULT_BASE_URL
   return String(raw).trim().replace(/\/+$/, '')
 }
 
@@ -241,50 +241,81 @@ export async function request(method, path, options = {}) {
     return {
       success: true,
       code: 204,
-      message: '',
+      message: 'No Content',
       data: null,
       errors: {},
     }
   }
 
+  const status = response.status
   let payload = null
   const rawText = await response.text()
-  if (rawText) {
-    try {
-      payload = JSON.parse(rawText)
-    } catch {
-      const status = response.status
-      const isAuthError = checkIsAuthError(status, status)
-      const apiError = new ApiError({
-        status,
-        code: response.ok ? 'INVALID_JSON' : status,
-        message: response.ok
-          ? 'Received an invalid JSON response from the server.'
-          : `HTTP ${status}: ${response.statusText || 'Server error'}`,
-        isNetworkError: response.ok,
-        isAuthError,
-      })
 
-      if (isAuthError && !skipUnauthorizedHandler && unauthorizedHandler) {
-        unauthorizedHandler(apiError)
-      }
-      throw apiError
+  if (!rawText) {
+    const isAuthError = checkIsAuthError(status, status)
+    const apiError = new ApiError({
+      status,
+      code: response.ok ? 'INVALID_CONTRACT' : status,
+      message: response.ok
+        ? 'Received an empty response body from the server.'
+        : `HTTP ${status}: ${response.statusText || 'Request failed.'}`,
+      isNetworkError: false,
+      isAuthError,
+    })
+
+    if (isAuthError && !skipUnauthorizedHandler && unauthorizedHandler) {
+      unauthorizedHandler(apiError)
     }
+    throw apiError
   }
 
-  const envelope = payload && typeof payload === 'object' ? payload : {}
-  const status = response.status
-  const code = envelope.code ?? status
-  const isSuccess = response.ok && envelope.success !== false
+  try {
+    payload = JSON.parse(rawText)
+  } catch {
+    const isAuthError = checkIsAuthError(status, status)
+    const apiError = new ApiError({
+      status,
+      code: response.ok ? 'INVALID_JSON' : status,
+      message: response.ok
+        ? 'Received an invalid JSON response from the server.'
+        : `HTTP ${status}: ${response.statusText || 'Server error'}`,
+      isNetworkError: false,
+      isAuthError,
+    })
 
-  if (!isSuccess) {
+    if (isAuthError && !skipUnauthorizedHandler && unauthorizedHandler) {
+      unauthorizedHandler(apiError)
+    }
+    throw apiError
+  }
+
+  const isObjectPayload = typeof payload === 'object' && payload !== null && !Array.isArray(payload)
+  const envelope = isObjectPayload ? payload : {}
+  const isValidSuccessEnvelope =
+    isObjectPayload &&
+    payload.success === true &&
+    typeof payload.code === 'number' &&
+    typeof payload.message === 'string' &&
+    'data' in payload &&
+    typeof payload.errors === 'object' &&
+    payload.errors !== null &&
+    !Array.isArray(payload.errors)
+
+  if (!response.ok || !isValidSuccessEnvelope) {
+    const code = envelope.code ?? (response.ok ? 'INVALID_CONTRACT' : status)
     const isAuthError = checkIsAuthError(status, code)
+    const defaultMessage = response.ok
+      ? 'Response does not match the expected API JSON contract.'
+      : `HTTP ${status}: ${response.statusText || 'Request failed.'}`
     const apiError = new ApiError({
       status,
       code,
-      message: envelope.message || `HTTP ${status}: ${response.statusText || 'Request failed.'}`,
-      errors: envelope.errors ?? {},
-      data: envelope.data ?? null,
+      message: typeof envelope.message === 'string' && envelope.message ? envelope.message : defaultMessage,
+      errors:
+        typeof envelope.errors === 'object' && envelope.errors !== null && !Array.isArray(envelope.errors)
+          ? envelope.errors
+          : {},
+      data: 'data' in envelope ? envelope.data : null,
       isNetworkError: false,
       isAuthError,
     })
@@ -297,10 +328,10 @@ export async function request(method, path, options = {}) {
 
   return {
     success: true,
-    code,
-    message: envelope.message ?? '',
-    data: envelope.data ?? null,
-    errors: envelope.errors ?? {},
+    code: payload.code,
+    message: payload.message,
+    data: payload.data,
+    errors: payload.errors,
   }
 }
 
