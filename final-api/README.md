@@ -109,3 +109,13 @@ Form phòng học hiển thị `name` và gửi `id` vào `classrooms.building_i
 Hàm `format_subject_label()` trong `final-api/app/common/subject_label.php` nhận tên môn, tên kỳ và tên năm học đã tra từ DB, ví dụ `Lập trình Web (Kỳ 1, 2026-2027)`. Các màn hình liên kết dùng nhãn ghép. Màn hình quản lý môn hiển thị riêng các trường.
 
 API trả HTTP 401 nếu thiếu phiên hợp lệ hoặc giáo vụ đã bị khóa, 422 nếu phiên hợp lệ nhưng thiếu hoặc sai `type`, và 405 cho POST. API đăng nhập thuộc Issue #6. API danh sách môn và việc dùng nhãn ghép trong No15–No17 thuộc T4.
+
+## API tìm kiếm giảng đường (No2)
+
+Chỉ admin được gọi `/app/controller/building.php`; dùng cookie phiên như ở mục Xác thực và phân quyền. Chưa đăng nhập nhận 401, giáo vụ nhận 403.
+
+- `GET ?keyword=A&page=1&per_page=10` tìm gần đúng trên mã, tên hoặc ghi chú. Bỏ `keyword` để lấy tất cả. `per_page` mặc định 10, hỗ trợ 10 hoặc 20. Nếu trang yêu cầu vượt trang cuối, API trả trang cuối hợp lệ.
+- `data.items` gồm `id`, `code`, `name`, `floors`, `note` và `room_count`. Thứ tự ID giảm dần. `data.pagination` gồm `page`, `per_page`, `total` và `total_pages`.
+- `DELETE ?id=42` xóa giảng đường trống. ID sai trả 422, ID không tồn tại trả 404. Nếu còn phòng, khóa ngoại chặn xóa và API trả 422 với thông báo “Giảng đường đang có phòng học, không thể xóa.”
+
+Issue #16 có thể bổ sung luồng đăng ký trong `app/controller/building.php` và `app/model/building.php` sau khi nhận bàn giao hợp đồng GET/DELETE ở trên.
