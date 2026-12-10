@@ -75,6 +75,7 @@ function auth_sign_in_admin(array $row): array
     auth_session_start();
     session_regenerate_id(true);
     unset($_SESSION['user']);
+    $_SESSION['login_at'] = date('Y-m-d H:i');
     $_SESSION['admin'] = [
         'id' => (int) $row['id'],
         'login_id' => (string) $row['login_id'],
@@ -93,6 +94,7 @@ function auth_sign_in_user(array $row): array
     auth_session_start();
     session_regenerate_id(true);
     unset($_SESSION['admin']);
+    $_SESSION['login_at'] = date('Y-m-d H:i');
     $_SESSION['user'] = auth_user_payload($row);
     return $_SESSION['user'];
 }
@@ -103,7 +105,7 @@ function auth_sign_in_user(array $row): array
 function auth_sign_out_admin(): void
 {
     auth_session_start();
-    unset($_SESSION['admin']);
+    unset($_SESSION['admin'], $_SESSION['login_at']);
     session_regenerate_id(true);
 }
 
@@ -113,7 +115,7 @@ function auth_sign_out_admin(): void
 function auth_sign_out_user(): void
 {
     auth_session_start();
-    unset($_SESSION['user']);
+    unset($_SESSION['user'], $_SESSION['login_at']);
     session_regenerate_id(true);
 }
 
@@ -158,6 +160,16 @@ function current_user(): ?array
 
     $_SESSION['user'] = auth_user_payload($row);
     return $_SESSION['user'];
+}
+
+/**
+ * Return the time of the successful login (Y-m-d H:i) for the header, or null.
+ */
+function auth_login_time(): ?string
+{
+    auth_session_start();
+    $time = $_SESSION['login_at'] ?? null;
+    return is_string($time) ? $time : null;
 }
 
 /**

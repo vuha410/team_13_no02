@@ -57,3 +57,41 @@ function validate_announcement(array $input): array
     }
     return $values;
 }
+
+/**
+ * Validate the login form (No1). Field names match the Vue form:
+ * login_id (email for users, login_id for admins) and password.
+ */
+function validate_login(array $input): array
+{
+    $errors = [];
+    $loginId = $input['login_id'] ?? '';
+    $password = $input['password'] ?? '';
+
+    if (!is_string($loginId) || !mb_check_encoding($loginId, 'UTF-8')) {
+        $errors['login_id'] = 'Hãy nhập login id';
+        $loginId = '';
+    }
+    $loginId = trim($loginId);
+    if ($loginId === '') {
+        $errors['login_id'] = 'Hãy nhập login id';
+    } elseif (mb_strlen($loginId, 'UTF-8') < 4) {
+        $errors['login_id'] = 'Hãy nhập login id tối thiểu 4 ký tự';
+    } elseif (mb_strlen($loginId, 'UTF-8') > 100) {
+        $errors['login_id'] = 'Hãy nhập login id tối đa 100 ký tự';
+    }
+
+    if (!is_string($password) || $password === '') {
+        $errors['password'] = 'Hãy nhập password';
+        $password = '';
+    } elseif (mb_strlen($password, 'UTF-8') < 6) {
+        $errors['password'] = 'Hãy nhập mật khẩu tối thiểu 6 ký tự';
+    } elseif (mb_strlen($password, 'UTF-8') > 100) {
+        $errors['password'] = 'Hãy nhập mật khẩu tối đa 100 ký tự';
+    }
+
+    if ($errors !== []) {
+        throw new ApiException(422, 'Please check your input.', $errors);
+    }
+    return ['login_id' => $loginId, 'password' => $password];
+}
