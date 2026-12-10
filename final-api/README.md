@@ -56,6 +56,31 @@ $admin = require_admin();          // 401/403 được api_init() đổi thành 
 json_response(true, 'Loaded.', $model->list());
 ```
 
+## API đăng nhập (`controller/session.php`)
+
+Endpoint: `/app/controller/session.php`. Gửi JSON (`Content-Type: application/json`) và `credentials: 'include'` để mang cookie `NO2SESSID`.
+
+| Method | Việc | Thành công | Lỗi |
+|---|---|---|---|
+| `POST` | Đăng nhập. Body: `{"login_id": "...", "password": "..."}` (user nhập email, admin nhập login_id) | 200, `data` = tài khoản + `login_at` | 422, 401, 403 |
+| `GET` | Lấy thông tin phiên hiện tại | 200, `data` giống kết quả đăng nhập | 401 nếu chưa đăng nhập |
+| `DELETE` | Đăng xuất (hủy cả phiên và cookie), gọi lúc chưa đăng nhập vẫn 200 | 200 | |
+
+`data` của user: `id, email, name, avatar, role: "user", login_at`. `data` của admin: `id, login_id, role: "admin", login_at`. `login_at` có dạng `Y-m-d H:i` để hiển thị ở header; `role` dùng để chuyển sang trang chủ admin hoặc user.
+
+Lỗi đăng nhập (theo đặc tả No1):
+
+| HTTP | Khi nào | Thông báo |
+|---|---|---|
+| 422 | Thiếu hoặc sai độ dài. `errors` có khóa `login_id` / `password` | "Hãy nhập login id", "Hãy nhập login id tối thiểu 4 ký tự", "Hãy nhập password", "Hãy nhập mật khẩu tối thiểu 6 ký tự" (tối đa 100 ký tự mỗi ô) |
+| 401 | Sai tài khoản hoặc mật khẩu (không tiết lộ tài khoản thuộc bảng nào) | "Tài khoản hoặc mật khẩu không đúng." |
+| 403 | Mật khẩu đúng nhưng user `status = 0` | "Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email." |
+| 403 | Mật khẩu đúng nhưng user `status = 2` | "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên." |
+
+Thứ tự kiểm tra: tìm `users` theo email trước (`password_verify`, rồi `status`); user có tồn tại mà sai mật khẩu thì dừng, không thử bảng `admins`. Chỉ khi không có user mới tìm `admins` với `actived_flag = 1` và so `md5()` bằng `hash_equals`. Đăng nhập thành công sẽ `session_regenerate_id(true)` và user được cập nhật `last_login`.
+
+Lưu ý cho Vue: 401 và 403 do `api.js` coi là lỗi xác thực và có thể kích hoạt handler chuyển về Login. Với chính form đăng nhập, gọi `POST` kèm `skipUnauthorizedHandler: true` để hiển thị thông báo tại chỗ.
+
 ## API danh mục dùng chung
 
 Gọi `GET /app/controller/catalog.php?type=<danh-muc>` với cookie phiên `NO2SESSID`. Khi Vue gọi qua Fetch, dùng `credentials: 'include'`. Admin và giáo vụ đang hoạt động đều được đọc cả bốn danh mục.
