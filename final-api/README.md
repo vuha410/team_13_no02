@@ -80,3 +80,32 @@ Lỗi đăng nhập (theo đặc tả No1):
 Thứ tự kiểm tra: tìm `users` theo email trước (`password_verify`, rồi `status`); user có tồn tại mà sai mật khẩu thì dừng, không thử bảng `admins`. Chỉ khi không có user mới tìm `admins` với `actived_flag = 1` và so `md5()` bằng `hash_equals`. Đăng nhập thành công sẽ `session_regenerate_id(true)` và user được cập nhật `last_login`.
 
 Lưu ý cho Vue: 401 và 403 do `api.js` coi là lỗi xác thực và có thể kích hoạt handler chuyển về Login. Với chính form đăng nhập, gọi `POST` kèm `skipUnauthorizedHandler: true` để hiển thị thông báo tại chỗ.
+
+## API danh mục dùng chung
+
+Gọi `GET /app/controller/catalog.php?type=<danh-muc>` với cookie phiên `NO2SESSID`. Khi Vue gọi qua Fetch, dùng `credentials: 'include'`. Admin và giáo vụ đang hoạt động đều được đọc cả bốn danh mục.
+
+| `type` | Trường trong mỗi mục | Thứ tự |
+|---|---|---|
+| `buildings` | `id`, `name` | Tên, sau đó ID |
+| `school_years` | `code`, `name` | `sort_order`, sau đó `code` |
+| `semesters` | `code`, `name` | `sort_order`, sau đó `code` |
+| `devices` | `code`, `name` | `sort_order`, sau đó `code` |
+
+Ví dụ phản hồi cho `GET /app/controller/catalog.php?type=buildings` với dữ liệu mẫu:
+
+```json
+{
+  "success": true,
+  "code": 200,
+  "message": "Catalog loaded.",
+  "data": [{"id": 1, "name": "Giảng đường A"}, {"id": 2, "name": "Giảng đường B"}],
+  "errors": {}
+}
+```
+
+Form phòng học hiển thị `name` và gửi `id` vào `classrooms.building_id`. Với thiết bị, năm học và kỳ học, hiển thị `name` và dùng `code` làm giá trị. Duy đã xác nhận hợp đồng này cho form phòng học và môn học.
+
+Hàm `format_subject_label()` trong `final-api/app/common/subject_label.php` nhận tên môn, tên kỳ và tên năm học đã tra từ DB, ví dụ `Lập trình Web (Kỳ 1, 2026-2027)`. Các màn hình liên kết dùng nhãn ghép. Màn hình quản lý môn hiển thị riêng các trường.
+
+API trả HTTP 401 nếu thiếu phiên hợp lệ hoặc giáo vụ đã bị khóa, 422 nếu phiên hợp lệ nhưng thiếu hoặc sai `type`, và 405 cho POST. API đăng nhập thuộc Issue #6. API danh sách môn và việc dùng nhãn ghép trong No15–No17 thuộc T4.
