@@ -70,7 +70,7 @@ VITE_API_BASE_URL=http://localhost/final-api
    ```js
    { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') }
    ```
-3. Mục menu đã khai báo sẵn trong `src/config/menu.js` (`/admin/classrooms`, `/admin/subjects`, `/admin/users`, `/user/timetable`, `/user/profile`). Mục nào chưa có route sẽ hiện mờ "chưa triển khai"; khi route được đăng ký, menu tự chuyển thành liên kết. Màn hình mới chưa có trong danh sách thì thêm một dòng vào `menu.js`.
+3. Mục menu đã khai báo sẵn trong `src/config/menu.js` (`/admin/buildings`, `/admin/classrooms`, `/admin/subjects`, `/admin/users`, `/user/timetable`, `/user/profile`). Mục nào chưa có route sẽ hiện mờ "chưa triển khai"; khi route được đăng ký, menu tự chuyển thành liên kết. Màn hình mới chưa có trong danh sách thì thêm một dòng vào `menu.js`.
 4. Gọi API qua `src/services/api.js`, không viết lớp gọi API riêng.
 
 ## Sử dụng Shared API Client (`src/services/api.js`)

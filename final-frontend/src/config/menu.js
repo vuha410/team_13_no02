@@ -4,6 +4,7 @@
 // src/router/routes.js.
 export const MENU = {
   admin: [
+    { label: 'Giảng đường', to: '/admin/buildings', hint: 'Tìm kiếm · Thêm mới' },
     { label: 'Phòng học', to: '/admin/classrooms', hint: 'Tìm kiếm · Thêm mới' },
     { label: 'Môn học', to: '/admin/subjects', hint: 'Tìm kiếm · Thêm mới' },
     { label: 'Quản lý user', to: '/admin/users', hint: 'Khóa · Mở khóa · Reset mật khẩu' },
