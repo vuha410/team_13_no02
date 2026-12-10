@@ -16,6 +16,10 @@ require_once __DIR__ . '/../common/db.php';
  */
 function search_classrooms(array $filters, int $page, int $perPage): array
 {
+    $perPage = max(1, min(100, $perPage));
+    $maxSafePage = min(100000, intdiv(PHP_INT_MAX, $perPage) + 1);
+    $page = max(1, min($maxSafePage, $page));
+
     $pdo = db();
     $conditions = [];
     $params = [];

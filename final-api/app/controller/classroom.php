@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../common/auth.php';
 require_once __DIR__ . '/../model/classroom.php';
 
+const CLASSROOM_MAX_PAGE = 100000;
+
 /**
  * Parse and validate an optional positive integer query/body parameter.
  */
@@ -12,12 +14,20 @@ function parse_optional_positive_int(mixed $value, string $field, string $errorM
     if ($value === null || $value === '') {
         return null;
     }
-    if ((!is_int($value) && !is_string($value))
-        || filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
-    ) {
+    if (is_string($value)) {
+        $value = trim($value);
+        if ($value === '' || !ctype_digit($value)) {
+            throw new ApiException(422, $errorMessage, [$field => $errorMessage]);
+        }
+    } elseif (!is_int($value)) {
         throw new ApiException(422, $errorMessage, [$field => $errorMessage]);
     }
-    return (int) $value;
+
+    $parsed = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($parsed === false) {
+        throw new ApiException(422, $errorMessage, [$field => $errorMessage]);
+    }
+    return (int) $parsed;
 }
 
 /**
@@ -70,8 +80,13 @@ function parse_classroom_search_query(array $query): array
     $page = parse_optional_positive_int(
         $query['page'] ?? 1,
         'page',
-        'Số trang phải là số nguyên dương.'
+        'Trang không hợp lệ (tối đa ' . CLASSROOM_MAX_PAGE . ').'
     ) ?? 1;
+    if ($page > CLASSROOM_MAX_PAGE) {
+        throw new ApiException(422, 'Please check your input.', [
+            'page' => 'Trang không hợp lệ (tối đa ' . CLASSROOM_MAX_PAGE . ').',
+        ]);
+    }
 
     $perPage = parse_optional_positive_int(
         $query['per_page'] ?? 10,
