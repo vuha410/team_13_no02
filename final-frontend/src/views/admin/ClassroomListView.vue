@@ -448,9 +448,7 @@ onMounted(async () => {
 
 <style scoped>
 .classroom-page {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 24px 16px;
+  width: 100%;
   color: #1f2937;
 }
 

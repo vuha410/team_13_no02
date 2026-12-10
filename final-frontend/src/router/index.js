@@ -1,21 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/auth/HomeView.vue'
-import ClassroomListView from '../views/admin/ClassroomListView.vue'
+import { routes, installGuards } from './routes'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: HomeView
-    },
-    {
-      path: '/admin/classrooms',
-      name: 'admin-classrooms',
-      component: ClassroomListView
-    }
-  ]
+  routes,
 })
+
+installGuards(router)
 
 export default router

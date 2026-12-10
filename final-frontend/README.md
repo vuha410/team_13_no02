@@ -43,11 +43,39 @@ Trong `final-frontend/.env`, cấu hình `VITE_API_BASE_URL` trỏ tới backend
 # Apache / XAMPP / Nginx virtual host:
 VITE_API_BASE_URL=http://localhost/final-api
 
-# Hoặc PHP built-in server (chạy `php -S 127.0.0.1:8000` bên trong `final-api/`):
-# VITE_API_BASE_URL=http://127.0.0.1:8000
+# Hoặc PHP built-in server (chạy `php -S localhost:8000` bên trong `final-api/`):
+# VITE_API_BASE_URL=http://localhost:8000
 ```
 
+> **Dùng `localhost` cho cả hai phía.** Cookie phiên `NO2SESSID` là `SameSite=Lax`, nên trang Vue và API phải cùng site. Hãy mở Vue ở `http://localhost:5173` và đặt `VITE_API_BASE_URL=http://localhost:8000`. Trộn `localhost` với `127.0.0.1` thì trình duyệt không gửi cookie và phiên đăng nhập bị mất.
+
 > **Lưu ý:** Nếu không khai báo `VITE_API_BASE_URL`, client mặc định dùng `/final-api`. File `.env` đã được ignore bởi Git; không commit thông tin cấu hình cục bộ lên repository.
+
+## Đăng nhập, router và layout
+
+Đăng nhập gọi API `final-api/app/controller/session.php` (mô tả trong `final-api/README.md`). Tài khoản mẫu nằm trong `database/README.md`.
+
+| Route | Quyền | Màn hình |
+|---|---|---|
+| `/login` | Chưa đăng nhập | `views/auth/LoginView.vue` (một màn hình đăng nhập chung cho admin và giáo vụ) |
+| `/admin` | `admin` | `views/admin/AdminHomeView.vue` |
+| `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
+| `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
+
+- **Trạng thái đăng nhập:** `src/services/auth.js` (`auth.account`, `loadSession()`, `login()`, `logout()`). Server là nguồn đúng: phiên được hỏi lại bằng `GET session.php` khi mở trang. `account.role` là `admin` hoặc `user`; `account.login_at` có dạng `Y-m-d H:i`.
+- **Guard** (`src/router/routes.js`): chưa đăng nhập hoặc sai vai trò thì về `/login`; đã đăng nhập mà vào `/login` thì về trang chủ của mình. Guard chỉ cải thiện điều hướng, quyền thật vẫn do PHP kiểm tra ở từng API.
+- **401/403 từ API khác** được xử lý ở `src/main.js` bằng `setUnauthorizedHandler`: 401 thì xóa phiên và về `/login`; 403 thì về trang chủ của vai trò hiện tại. Form đăng nhập và kiểm tra phiên dùng `skipUnauthorizedHandler: true` để hiện lỗi tại chỗ.
+- **Layout dùng chung:** `src/layouts/MainLayout.vue` gồm `src/components/AppHeader.vue` (avatar, tên, giờ đăng nhập, menu con `My Profile` / `Logout`, menu chính theo vai trò). Admin không có avatar nên luôn dùng icon mặc định; giáo vụ dùng `{VITE_API_BASE_URL}/web/avatar/{users.avatar}`, rỗng hoặc lỗi ảnh thì dùng icon mặc định.
+
+### Thêm một màn hình mới
+
+1. Tạo view trong `src/views/admin/` hoặc `src/views/user/`.
+2. Thêm một route con vào `children` của route `/admin` hoặc `/user` trong `src/router/routes.js`, ví dụ:
+   ```js
+   { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') }
+   ```
+3. Mục menu đã khai báo sẵn trong `src/config/menu.js` (`/admin/buildings`, `/admin/classrooms`, `/admin/subjects`, `/admin/users`, `/user/timetable`, `/user/profile`). Mục nào chưa có route sẽ hiện mờ "chưa triển khai"; khi route được đăng ký, menu tự chuyển thành liên kết. Màn hình mới chưa có trong danh sách thì thêm một dòng vào `menu.js`.
+4. Gọi API qua `src/services/api.js`, không viết lớp gọi API riêng.
 
 ## Sử dụng Shared API Client (`src/services/api.js`)
 
