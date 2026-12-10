@@ -155,7 +155,8 @@ function delete_classroom(int $id): void
     if ($scheduleStmt->fetchColumn() !== false) {
         throw new ApiException(
             422,
-            'Không thể xóa phòng học này vì đang có lịch học (thời khóa biểu) sử dụng phòng.'
+            'Không thể xóa phòng học đang có lịch sử dụng.',
+            ['id' => 'Phòng học đang được xếp trong thời khóa biểu, không thể xóa.']
         );
     }
 
@@ -171,6 +172,13 @@ function delete_classroom(int $id): void
     } catch (Throwable $exception) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
+        }
+        if ($exception instanceof PDOException && (int) ($exception->errorInfo[1] ?? 0) === 1451) {
+            throw new ApiException(
+                422,
+                'Không thể xóa phòng học đang có lịch sử dụng.',
+                ['id' => 'Phòng học đang được xếp trong thời khóa biểu, không thể xóa.']
+            );
         }
         throw $exception;
     }

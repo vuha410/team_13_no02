@@ -25,10 +25,6 @@
    npm run build
    ```
 
-## Các màn hình đã triển khai
-
-- `/admin/classrooms` -> `src/views/admin/ClassroomListView.vue`: Tìm kiếm, lọc, phân trang và xóa phòng học (dành cho admin).
-
 ## Cấu hình biến môi trường
 
 Sao chép file mẫu `.env.example` thành `.env` trong thư mục `final-frontend/`:
@@ -59,6 +55,7 @@ VITE_API_BASE_URL=http://localhost/final-api
 |---|---|---|
 | `/login` | Chưa đăng nhập | `views/auth/LoginView.vue` (một màn hình đăng nhập chung cho admin và giáo vụ) |
 | `/admin` | `admin` | `views/admin/AdminHomeView.vue` |
+| `/admin/classrooms` | `admin` | `views/admin/ClassroomListView.vue` (tìm kiếm, lọc, phân trang và xóa phòng học) |
 | `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
 
