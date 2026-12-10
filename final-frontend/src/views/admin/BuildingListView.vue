@@ -25,7 +25,7 @@ async function load(page = 1) {
     buildings.value = data.items
     pagination.value = data.pagination
   } catch (err) {
-    error.value = err.message
+    error.value = err.errors?.keyword || err.message
   } finally {
     loading.value = false
   }

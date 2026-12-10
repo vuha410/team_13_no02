@@ -20,7 +20,13 @@ class BuildingController
             ]);
         }
 
-        $keyword = search_keyword(['q' => $query['keyword'] ?? '']);
+        try {
+            $keyword = search_keyword(['q' => $query['keyword'] ?? '']);
+        } catch (ApiException $exception) {
+            throw new ApiException($exception->status, $exception->getMessage(), [
+                'keyword' => $exception->errors['q'],
+            ]);
+        }
         $result = $this->model->search($keyword, $pagination['page'], $pagination['per_page']);
         json_response(true, 'Đã tải danh sách giảng đường.', $result);
     }
