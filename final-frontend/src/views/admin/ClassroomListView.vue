@@ -252,6 +252,9 @@ onMounted(async () => {
         <h1>Quản lý phòng học</h1>
         <p class="subtitle">Tìm kiếm, lọc và quản lý danh sách phòng học trong hệ thống.</p>
       </div>
+      <RouterLink :to="{ name: 'admin-classrooms-register' }" class="btn btn-primary">
+        Đăng ký phòng học
+      </RouterLink>
     </header>
 
     <form class="filter-card" @submit.prevent="handleSearch">
@@ -456,6 +459,15 @@ onMounted(async () => {
   color: #1f2937;
 }
 
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
 .page-header h1 {
   margin: 0 0 4px;
   font-size: 1.5rem;
@@ -463,9 +475,15 @@ onMounted(async () => {
 }
 
 .subtitle {
-  margin: 0 0 20px;
+  margin: 0;
   color: #6b7280;
   font-size: 0.95rem;
+}
+
+.page-header .btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 
 .filter-card,
