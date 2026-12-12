@@ -290,7 +290,7 @@ function create_classroom(
             throw new ApiException(
                 422,
                 'Dữ liệu không hợp lệ.',
-                ['room_no' => 'Số phòng học đã tồn tại.']
+                ['room_no' => 'Số phòng đã tồn tại.']
             );
         }
         throw $exception;

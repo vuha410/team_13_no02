@@ -151,17 +151,17 @@ function parse_classroom_registration_input(array $input): array
     $rawRoomNo = $input['room_no'] ?? '';
     $roomNo = '';
     if (!is_string($rawRoomNo)) {
-        $errors['room_no'] = 'Hãy nhập số phòng học.';
+        $errors['room_no'] = 'Hãy nhập số phòng.';
     } else {
         $roomNo = trim($rawRoomNo);
         if ($roomNo === '') {
-            $errors['room_no'] = 'Hãy nhập số phòng học.';
+            $errors['room_no'] = 'Hãy nhập số phòng.';
         } elseif (mb_strlen($roomNo, 'UTF-8') > 20) {
-            $errors['room_no'] = 'Số phòng học không được vượt quá 20 ký tự.';
+            $errors['room_no'] = 'Không nhập quá 20 ký tự.';
         } elseif (!preg_match('/^[A-Za-z0-9-]+$/', $roomNo)) {
-            $errors['room_no'] = 'Số phòng học chỉ được chứa chữ cái, chữ số và dấu gạch ngang (-).';
+            $errors['room_no'] = 'Số phòng chỉ gồm chữ, số và dấu gạch ngang.';
         } elseif (classroom_room_no_exists($roomNo)) {
-            $errors['room_no'] = 'Số phòng học đã tồn tại.';
+            $errors['room_no'] = 'Số phòng đã tồn tại.';
         }
     }
 
@@ -169,7 +169,7 @@ function parse_classroom_registration_input(array $input): array
     $rawBuildingId = $input['building_id'] ?? null;
     $buildingId = null;
     if ($rawBuildingId === null || $rawBuildingId === '') {
-        $errors['building_id'] = 'Hãy chọn giảng đường.';
+        $errors['building_id'] = 'Giảng đường không hợp lệ.';
     } else {
         $buildingValid = false;
         if (is_int($rawBuildingId)) {
@@ -185,10 +185,8 @@ function parse_classroom_registration_input(array $input): array
                 }
             }
         }
-        if (!$buildingValid || $buildingId === null) {
-            $errors['building_id'] = 'Mã giảng đường phải là số nguyên dương.';
-        } elseif (!classroom_building_exists($buildingId)) {
-            $errors['building_id'] = 'Giảng đường không tồn tại.';
+        if (!$buildingValid || $buildingId === null || !classroom_building_exists($buildingId)) {
+            $errors['building_id'] = 'Giảng đường không hợp lệ.';
         }
     }
 
@@ -243,7 +241,7 @@ function parse_classroom_registration_input(array $input): array
 
     if ($rawDevices !== null) {
         if (!is_array($rawDevices) || !array_is_list($rawDevices)) {
-            $errors[$deviceField] = 'Danh sách thiết bị phải là một mảng.';
+            $errors[$deviceField] = 'Thiết bị không hợp lệ.';
         } else {
             $deduped = [];
             $invalidItem = false;
@@ -261,20 +259,20 @@ function parse_classroom_registration_input(array $input): array
             }
 
             if ($invalidItem) {
-                $errors[$deviceField] = 'Mã thiết bị phải là chuỗi hợp lệ (tối đa 10 ký tự).';
+                $errors[$deviceField] = 'Thiết bị không hợp lệ.';
             } elseif ($deduped !== []) {
                 $existingMap = find_existing_device_codes(array_values($deduped));
-                $missing = [];
+                $hasMissing = false;
                 $canonicalCodes = [];
                 foreach ($deduped as $lower => $submitted) {
                     if (!isset($existingMap[$lower])) {
-                        $missing[] = $submitted;
-                    } else {
-                        $canonicalCodes[] = $existingMap[$lower];
+                        $hasMissing = true;
+                        break;
                     }
+                    $canonicalCodes[] = $existingMap[$lower];
                 }
-                if ($missing !== []) {
-                    $errors[$deviceField] = 'Thiết bị không tồn tại: ' . implode(', ', $missing) . '.';
+                if ($hasMissing) {
+                    $errors[$deviceField] = 'Thiết bị không hợp lệ.';
                 } else {
                     $deviceCodes = array_values(array_unique($canonicalCodes));
                 }
