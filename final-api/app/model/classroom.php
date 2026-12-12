@@ -183,3 +183,157 @@ function delete_classroom(int $id): void
         throw $exception;
     }
 }
+
+/**
+ * Check whether a room_no already exists in classrooms.
+ */
+function classroom_room_no_exists(string $roomNo): bool
+{
+    $stmt = db()->prepare('SELECT 1 FROM classrooms WHERE room_no = :room_no LIMIT 1');
+    $stmt->execute(['room_no' => $roomNo]);
+    return $stmt->fetchColumn() !== false;
+}
+
+/**
+ * Check whether a building_id exists in buildings.
+ */
+function classroom_building_exists(int $buildingId): bool
+{
+    $stmt = db()->prepare('SELECT 1 FROM buildings WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $buildingId]);
+    return $stmt->fetchColumn() !== false;
+}
+
+/**
+ * Resolve a list of device codes against the devices table and return canonical codes keyed by lowercase code.
+ *
+ * @param string[] $deviceCodes
+ * @return array<string, string>
+ */
+function find_existing_device_codes(array $deviceCodes): array
+{
+    if ($deviceCodes === []) {
+        return [];
+    }
+
+    $placeholders = [];
+    $params = [];
+    foreach (array_values($deviceCodes) as $index => $code) {
+        $paramName = 'code_' . $index;
+        $placeholders[] = ':' . $paramName;
+        $params[$paramName] = $code;
+    }
+
+    $sql = 'SELECT code FROM devices WHERE code IN (' . implode(', ', $placeholders) . ')';
+    $stmt = db()->prepare($sql);
+    foreach ($params as $name => $code) {
+        $stmt->bindValue(':' . $name, $code, PDO::PARAM_STR);
+    }
+    $stmt->execute();
+
+    $existing = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $canonical = (string) $row['code'];
+        $existing[strtolower($canonical)] = $canonical;
+    }
+    return $existing;
+}
+
+/**
+ * Create a classroom and its device mappings inside a single database transaction.
+ *
+ * @param string[] $deviceCodes
+ */
+function create_classroom(
+    string $roomNo,
+    int $buildingId,
+    int $seats,
+    int $availableFlag,
+    array $deviceCodes
+): array {
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        $insertClassroomStmt = $pdo->prepare(
+            'INSERT INTO classrooms (room_no, building_id, seats, available_flag) '
+            . 'VALUES (:room_no, :building_id, :seats, :available_flag)'
+        );
+        $insertClassroomStmt->execute([
+            'room_no' => $roomNo,
+            'building_id' => $buildingId,
+            'seats' => $seats,
+            'available_flag' => $availableFlag,
+        ]);
+
+        $classroomId = (int) $pdo->lastInsertId();
+
+        if ($deviceCodes !== []) {
+            $insertDeviceStmt = $pdo->prepare(
+                'INSERT INTO classroom_devices (classroom_id, device_code) '
+                . 'VALUES (:classroom_id, :device_code)'
+            );
+            foreach ($deviceCodes as $deviceCode) {
+                $insertDeviceStmt->execute([
+                    'classroom_id' => $classroomId,
+                    'device_code' => $deviceCode,
+                ]);
+            }
+        }
+
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($exception instanceof PDOException && (int) ($exception->errorInfo[1] ?? 0) === 1062) {
+            throw new ApiException(
+                422,
+                'Dữ liệu không hợp lệ.',
+                ['room_no' => 'Số phòng đã tồn tại.']
+            );
+        }
+        throw $exception;
+    }
+
+    $detailStmt = $pdo->prepare(
+        'SELECT c.id, c.room_no, c.building_id, b.code AS building_code, '
+        . 'b.name AS building_name, c.seats, c.available_flag, c.created, c.updated '
+        . 'FROM classrooms c '
+        . 'INNER JOIN buildings b ON b.id = c.building_id '
+        . 'WHERE c.id = :id'
+    );
+    $detailStmt->execute(['id' => $classroomId]);
+    $row = $detailStmt->fetch();
+
+    $devices = [];
+    if ($deviceCodes !== []) {
+        $deviceStmt = $pdo->prepare(
+            'SELECT d.code, d.name '
+            . 'FROM classroom_devices cd '
+            . 'INNER JOIN devices d ON d.code = cd.device_code '
+            . 'WHERE cd.classroom_id = :classroom_id '
+            . 'ORDER BY d.sort_order ASC, d.id ASC'
+        );
+        $deviceStmt->execute(['classroom_id' => $classroomId]);
+        foreach ($deviceStmt->fetchAll() as $deviceRow) {
+            $devices[] = [
+                'code' => (string) $deviceRow['code'],
+                'name' => (string) $deviceRow['name'],
+            ];
+        }
+    }
+
+    return [
+        'id' => (int) $row['id'],
+        'room_no' => (string) $row['room_no'],
+        'building_id' => (int) $row['building_id'],
+        'building_code' => (string) $row['building_code'],
+        'building_name' => (string) $row['building_name'],
+        'seats' => (int) $row['seats'],
+        'available_flag' => (int) $row['available_flag'],
+        'devices' => $devices,
+        'created' => (string) $row['created'],
+        'updated' => (string) $row['updated'],
+    ];
+}
