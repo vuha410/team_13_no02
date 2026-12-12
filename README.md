@@ -1,35 +1,29 @@
-# Quản lý giảng đường – Đề No2
+# Team 13 – No2: Quản lý giảng đường
 
 ## 1. Giới thiệu
 
-Đồ án cuối kỳ môn Lập trình Web của nhóm 13. Theo phạm vi toàn đồ án, Admin quản lý giảng đường, phòng học, thiết bị và môn học. Giáo vụ quản lý thời khóa biểu.
+Đồ án cuối kỳ môn Lập trình Web của nhóm 13. Admin quản lý giảng đường và phòng học. Giáo vụ có trang chủ riêng với quyền truy cập do PHP kiểm tra.
 
-Checkpoint T2 (dự kiến 20/12/2026) tập trung vào khung PHP/Vue, SQL mẫu, đăng nhập và phân quyền, tìm kiếm và đăng ký giảng đường, phòng học. Các chức năng có thể demo trên `main` được ghi ở mục 8.
+Lịch dự kiến của nhóm gồm T2 (20/12/2026), T4 (03/01/2027), T5 (10/01/2027) và vấn đáp (14/01/2027).
 
-## 2. Thành viên và phân công
+## 2. Thành viên và bảng phân công T2
 
-| Thành viên | GitHub | Vai trò | Phân hệ phụ trách |
-|---|---|---|---|
-| Nguyễn Văn Thắng | [@nguyenthangdev](https://github.com/nguyenthangdev) | Developer A | Tài khoản và phân quyền |
-| Trần Văn Duy | [@duy-tranvan](https://github.com/duy-tranvan) | Developer B | Phòng học và môn học |
-| Vũ Thị Hà | [@vuha410](https://github.com/vuha410) | Team Leader – Developer C | Giảng đường, danh mục dùng chung và thời khóa biểu |
+| Thành viên | Vai trò | Công việc T2 | Issue | Reviewer |
+|---|---|---|---|---|
+| Nguyễn Văn Thắng (@nguyenthangdev) | Developer A | Đăng nhập, đăng xuất, phân quyền, trang chủ và header | [#3](https://github.com/vuha410/team_13_no02/issues/3), [#6](https://github.com/vuha410/team_13_no02/issues/6) | Duy |
+| Trần Văn Duy (@duy-tranvan) | Developer B | Khởi tạo Vue, API client, tìm kiếm và đăng ký phòng học | [#2](https://github.com/vuha410/team_13_no02/issues/2), [#4](https://github.com/vuha410/team_13_no02/issues/4), [#17](https://github.com/vuha410/team_13_no02/issues/17), [#18](https://github.com/vuha410/team_13_no02/issues/18) | Hà |
+| Vũ Thị Hà (@vuha410) | Team Leader – Developer C | Cơ sở dữ liệu, SQL mẫu, danh mục dùng chung, tìm kiếm và đăng ký giảng đường, tổng hợp và tích hợp nhóm | [#1](https://github.com/vuha410/team_13_no02/issues/1), [#5](https://github.com/vuha410/team_13_no02/issues/5), [#15](https://github.com/vuha410/team_13_no02/issues/15), [#16](https://github.com/vuha410/team_13_no02/issues/16) | Thắng |
 
-## 3. Phân công và tiến độ checkpoint T2
+Quy tắc review chéo của nhóm là A review C, B review A và C review B.
 
-Cập nhật ngày **12/12/2026**. Nhóm review chéo theo quy tắc A review phần C, B review phần A, C review phần B.
+## 3. Phạm vi chức năng checkpoint T2
 
-| Issue | Chức năng | Người thực hiện | Reviewer | PR | Trạng thái |
-|---|---|---|---|---|---|
-| [#1](https://github.com/vuha410/team_13_no02/issues/1) | Cấu trúc cơ sở dữ liệu và dữ liệu mẫu | Hà | Thắng | [#9](https://github.com/vuha410/team_13_no02/pull/9) | Đã hoàn thành |
-| [#2](https://github.com/vuha410/team_13_no02/issues/2) | Khởi tạo giao diện Vue | Duy | Hà | [#8](https://github.com/vuha410/team_13_no02/pull/8) | Đã hoàn thành |
-| [#3](https://github.com/vuha410/team_13_no02/issues/3) | Xác thực và phân quyền phía server | Thắng | Duy | [#13](https://github.com/vuha410/team_13_no02/pull/13) | Đã hoàn thành |
-| [#4](https://github.com/vuha410/team_13_no02/issues/4) | Dịch vụ gọi API dùng chung | Duy | Hà | [#11](https://github.com/vuha410/team_13_no02/pull/11) | Đã hoàn thành |
-| [#5](https://github.com/vuha410/team_13_no02/issues/5) | API danh mục dùng chung | Hà | Thắng | [#10](https://github.com/vuha410/team_13_no02/pull/10) | Đã hoàn thành |
-| [#6](https://github.com/vuha410/team_13_no02/issues/6) | No1 · Đăng nhập, đăng xuất và trang chủ | Thắng | Duy | [#14](https://github.com/vuha410/team_13_no02/pull/14), [#21](https://github.com/vuha410/team_13_no02/pull/21) | Đã hoàn thành |
-| [#15](https://github.com/vuha410/team_13_no02/issues/15) | No2 · Tìm kiếm giảng đường | Hà | Thắng | [#20](https://github.com/vuha410/team_13_no02/pull/20) | Đã hoàn thành |
-| [#16](https://github.com/vuha410/team_13_no02/issues/16) | No3 · Đăng ký giảng đường | Hà | Thắng | [#22](https://github.com/vuha410/team_13_no02/pull/22) | Đã merge, chờ đóng Issue |
-| [#17](https://github.com/vuha410/team_13_no02/issues/17) | No5 · Tìm kiếm phòng học | Duy | Hà | [#19](https://github.com/vuha410/team_13_no02/pull/19) | Đang review |
-| [#18](https://github.com/vuha410/team_13_no02/issues/18) | No6 · Đăng ký phòng học | Duy | Hà | — | Sẵn sàng thực hiện |
+- **No1** — Đăng nhập, đăng xuất, trang chủ theo vai trò và phân quyền phía server.
+- **No2 và No3** — Tìm kiếm, phân trang, đăng ký giảng đường qua ba bước và xóa giảng đường trống.
+- **No5 và No6** — Tìm phòng theo số phòng, giảng đường, số chỗ và trạng thái. Đăng ký phòng kèm thiết bị và chặn xóa phòng đã có lịch.
+- **Dùng chung** — Danh mục giảng đường, thiết bị, năm học, kỳ học và hàm hiển thị tên môn kèm kỳ và năm học.
+
+Phần đăng ký phòng học No6 được tích hợp qua [PR tích hợp T2](https://github.com/vuha410/team_13_no02/pull/25). Để demo trọn luồng ở mục 8 trên `main`, kiểm tra PR này đã được merge và có route `/admin/classrooms/register`.
 
 ## 4. Công nghệ và môi trường
 
@@ -40,7 +34,7 @@ Cập nhật ngày **12/12/2026**. Nhóm review chéo theo quy tắc A review ph
 | Node.js | 26.x LTS | 26.14.0 |
 | MySQL | 8.4 theo cấu hình dự án | 8.4.13 (nhóm kiểm thử) |
 
-Giảng viên quy định phiên bản PHP, Vue.js và Node.js. Nhóm đã kiểm thử No3 trên ba bản mốc này với MySQL 8.4.13. PHP cần có `PDO`, `pdo_mysql`, `mbstring` và `session`.
+Giảng viên quy định phiên bản PHP, Vue.js và Node.js. Nhóm đã kiểm thử bản tích hợp T2 trên ba bản mốc này với MySQL 8.4.13. PHP cần có `PDO`, `pdo_mysql`, `mbstring`, `ctype` và `session`.
 
 ## 5. Cấu trúc thư mục
 
@@ -113,29 +107,17 @@ Chỉ dùng với dữ liệu mẫu cục bộ trong [seed.sql](database/seed.sq
 | Admin | `admin_demo` | `Demo-Admin-No2-2026!` |
 | Giáo vụ | `giaovu.demo@example.test` | `Demo-No2-2026!` |
 
-## 8. Kịch bản demo checkpoint T2
+## 8. Kịch bản demo T2
 
-### A. Tài khoản và phân quyền
+Dùng dữ liệu mẫu cục bộ. Chọn mã và số phòng chưa tồn tại.
 
-**Có trên `main` (No1).** Đăng nhập Admin, kiểm tra trang chủ `/admin` rồi đăng xuất. Đăng nhập Giáo vụ và kiểm tra trang chủ `/user`. Trong cùng trình duyệt, mở `http://localhost:8000/app/controller/building.php` bằng phiên Giáo vụ để kiểm tra PHP trả 403. Sau khi đăng xuất, mở lại để kiểm tra 401.
+1. Đăng nhập Admin, mở **Giảng đường → Đăng ký giảng đường**. Nhập mã `GD99`, tên và số tầng. Xác nhận, thử **Sửa lại**, đăng ký rồi tìm lại theo mã.
+2. Mở **Phòng học → Đăng ký phòng học**. Chọn giảng đường vừa tạo, nhập số phòng và số chỗ. Chọn Máy chiếu và Điều hòa, giữ **Khả dụng**, xác nhận rồi đăng ký.
+3. Tạo phòng thứ hai không có thiết bị và bỏ chọn **Khả dụng**. Lọc theo giảng đường, số chỗ và trạng thái để đối chiếu thiết bị của mỗi phòng.
+4. Quay lại Giảng đường, kiểm tra số phòng là 2 và thử xóa giảng đường để xem thông báo chặn. Thử xóa phòng mẫu A101 đã có lịch. Xóa hai phòng vừa tạo rồi xóa giảng đường trống.
+5. Đăng xuất Admin, đăng nhập Giáo vụ và kiểm tra trang chủ `/user`. Trong cùng trình duyệt, mở `http://localhost:8000/app/controller/classroom.php` để kiểm tra HTTP 403. Đăng xuất và mở lại để kiểm tra HTTP 401.
 
-### C. Giảng đường
-
-**Có trên `main` (No2, No3).** Đăng nhập Admin và mở **Giảng đường** tại `/admin/buildings`.
-
-1. Tìm theo mã hoặc tên, xóa từ khóa rồi chọn 10 hoặc 20 dòng mỗi trang. Dữ liệu mẫu có hai giảng đường. Cần hơn 10 bản ghi để chuyển trang ở mức 10 dòng.
-2. Chọn **Đăng ký giảng đường**. Thử mã `A` hoặc tên `Giảng đường A` để kiểm tra lỗi trùng.
-3. Dùng mã và tên mới, nhập số tầng rồi đi qua ba bước **Nhập → Xác nhận → Hoàn tất**. Về trang chủ, mở lại Giảng đường và tìm mã vừa tạo.
-4. Thử xóa giảng đường `A` để kiểm tra hệ thống chặn xóa khi còn phòng học.
-
-### B. Phòng học
-
-**Chưa có trên `main` tại ngày cập nhật.** Kịch bản dự kiến khi từng màn hình được tích hợp.
-
-- **No5 (đang review)** — Tìm theo số phòng, lọc theo giảng đường, số chỗ tối thiểu và trạng thái khả dụng. Đối chiếu danh sách thiết bị đi kèm.
-- **No6 (chưa có PR)** — Nhập số phòng, giảng đường và số chỗ, chọn nhiều thiết bị và kiểm tra ô khả dụng. Thực hiện **Nhập → Xác nhận → Hoàn tất** rồi tìm lại phòng trên No5.
-
-## 9. Tài liệu tham khảo
+## 9. Tài liệu liên quan
 
 - [Cài đặt cơ sở dữ liệu](database/README.md)
 - [API PHP và phân quyền](final-api/README.md)
