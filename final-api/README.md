@@ -69,6 +69,14 @@ Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu s
     - `page`: số trang (`>= 1`, tối đa `100000`, mặc định `1`).
     - `per_page`: `10` hoặc `20` (mặc định `10`).
   - Trả về `data`: `{ items: [...], pagination: { page, per_page, total, total_pages } }`, mỗi phần tử kèm mảng `devices` (`[{ code, name }]`).
+- **Đăng ký phòng học (`POST /app/controller/classroom.php?action=confirm|register`)**
+  - Gửi cookie phiên admin và `Content-Type: application/json`. `action=confirm` kiểm tra hợp lệ & trùng lặp không ghi DB (trả `200`); `action=register` (hoặc không truyền tham số `action`, mặc định là `register`) kiểm tra lại và ghi `classrooms` + `classroom_devices` trong một transaction (trả `201` kèm bản ghi vừa tạo). Truyền tham số rỗng `?action=` sẽ trả `400`.
+  - Body JSON:
+    - `room_no` (bắt buộc): chuỗi tối đa 20 ký tự, chỉ gồm chữ ASCII, số và dấu `-`, duy nhất toàn hệ thống.
+    - `building_id` (bắt buộc): số nguyên dương tồn tại trong `buildings`.
+    - `seats` (bắt buộc): số nguyên từ `1` đến `500`.
+    - `available_flag` (tùy chọn, mặc định `1`): boolean hoặc `0`/`1`.
+    - `device_codes` (tùy chọn, có thể gửi `[]` hoặc bỏ qua): mảng mã thiết bị hợp lệ tồn tại trong `devices`.
 - **Xóa phòng học (`DELETE /app/controller/classroom.php?id={id}` hoặc JSON body `{ "id": ... }`)**
   - Trả về `404` nếu phòng không tồn tại.
   - Trả về `422` nếu phòng đã có bản ghi trong `timetables`.
