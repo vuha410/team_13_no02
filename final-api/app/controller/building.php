@@ -31,6 +31,89 @@ class BuildingController
         json_response(true, 'Đã tải danh sách giảng đường.', $result);
     }
 
+    private function duplicateErrors(string $code, string $name): array
+    {
+        $duplicates = $this->model->duplicates($code, $name);
+        $errors = [];
+        if ($duplicates['code']) {
+            $errors['code'] = 'Mã giảng đường đã tồn tại.';
+        }
+        if ($duplicates['name']) {
+            $errors['name'] = 'Tên giảng đường đã tồn tại.';
+        }
+        return $errors;
+    }
+
+    private function validateRegistration(array $input): array
+    {
+        $code = $input['code'] ?? '';
+        $name = $input['name'] ?? '';
+        $floors = $input['floors'] ?? '';
+        $note = $input['note'] ?? '';
+        $errors = [];
+
+        if (!is_string($code) || trim($code) === '') {
+            $errors['code'] = 'Hãy nhập mã giảng đường.';
+        } elseif (mb_strlen($code, 'UTF-8') > 10) {
+            $errors['code'] = 'Không nhập quá 10 ký tự.';
+        } elseif (!preg_match('/^[A-Z0-9]+$/D', $code)) {
+            $errors['code'] = 'Mã chỉ gồm chữ in hoa và số.';
+        }
+
+        if (!is_string($name) || trim($name) === '') {
+            $errors['name'] = 'Hãy nhập tên giảng đường.';
+        } elseif (mb_strlen($name, 'UTF-8') > 100) {
+            $errors['name'] = 'Không nhập quá 100 ký tự.';
+        }
+
+        if ($floors === '') {
+            $errors['floors'] = 'Hãy nhập số tầng.';
+        } elseif ((!is_int($floors) && !is_string($floors))
+            || !preg_match('/^[0-9]+$/D', (string) $floors) || $floors < 1 || $floors > 30) {
+            $errors['floors'] = 'Số tầng phải là số nguyên từ 1 đến 30.';
+        }
+        if (!is_string($note) || mb_strlen($note, 'UTF-8') > 500) {
+            $errors['note'] = 'Không nhập quá 500 ký tự.';
+        }
+
+        if (!isset($errors['code']) || !isset($errors['name'])) {
+            $errors += $this->duplicateErrors(
+                isset($errors['code']) ? '' : $code,
+                isset($errors['name']) ? '' : $name
+            );
+        }
+        if ($errors) {
+            throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
+        }
+        return [$code, $name, (int) $floors, $note];
+    }
+
+    public function register(mixed $action, array $input): never
+    {
+        if (!in_array($action, ['confirm', 'register'], true)) {
+            throw new ApiException(400, 'Thao tác không hợp lệ.');
+        }
+
+        [$code, $name, $floors, $note] = $this->validateRegistration($input);
+        if ($action === 'confirm') {
+            json_response(true, 'Dữ liệu hợp lệ.');
+        }
+
+        try {
+            $this->model->create($code, $name, $floors, $note);
+        } catch (PDOException $exception) {
+            // A concurrent registration can win after the duplicate check.
+            if (($exception->errorInfo[1] ?? null) === 1062) {
+                $errors = $this->duplicateErrors($code, $name);
+                if ($errors) {
+                    throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
+                }
+            }
+            throw $exception;
+        }
+        json_response(true, 'Bạn đã đăng ký thành công giảng đường.', null, 201);
+    }
+
     public function destroy(int $id): never
     {
         try {
@@ -52,12 +135,15 @@ class BuildingController
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'DELETE']);
+    $method = require_method(['GET', 'POST', 'DELETE']);
     require_admin();
 
     $controller = new BuildingController(new BuildingModel(db()));
     if ($method === 'GET') {
         $controller->index($_GET);
+    }
+    if ($method === 'POST') {
+        $controller->register($_GET['action'] ?? null, read_json_body());
     }
     $controller->destroy(positive_integer($_GET['id'] ?? null, 'id'));
 }

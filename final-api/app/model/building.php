@@ -46,6 +46,22 @@ class BuildingModel
         ];
     }
 
+    public function duplicates(string $code, string $name): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT EXISTS(SELECT 1 FROM buildings WHERE code = ?) AS code,'
+            . ' EXISTS(SELECT 1 FROM buildings WHERE name = ?) AS name'
+        );
+        $stmt->execute([$code, $name]);
+        return $stmt->fetch();
+    }
+
+    public function create(string $code, string $name, int $floors, string $note): void
+    {
+        $stmt = $this->db->prepare('INSERT INTO buildings (code, name, floors, note) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$code, $name, $floors, $note]);
+    }
+
     public function delete(int $id): bool
     {
         $statement = $this->db->prepare('DELETE FROM buildings WHERE id = ?');

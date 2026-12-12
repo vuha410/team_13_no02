@@ -26,6 +26,7 @@ export const routes = [
     children: [
       { path: '', name: 'admin-home', component: AdminHomeView },
       { path: 'buildings', name: 'admin-buildings', component: () => import('@/views/admin/BuildingListView.vue') },
+      { path: 'buildings/register', name: 'admin-buildings-register', component: () => import('@/views/admin/BuildingRegisterView.vue') },
     ],
   },
   {
