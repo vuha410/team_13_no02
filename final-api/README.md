@@ -127,3 +127,49 @@ Form phòng học hiển thị `name` và gửi `id` vào `classrooms.building_i
 Hàm `format_subject_label()` trong `final-api/app/common/subject_label.php` nhận tên môn, tên kỳ và tên năm học đã tra từ DB, ví dụ `Lập trình Web (Kỳ 1, 2026-2027)`. Các màn hình liên kết dùng nhãn ghép. Màn hình quản lý môn hiển thị riêng các trường.
 
 API trả HTTP 401 nếu thiếu phiên hợp lệ hoặc giáo vụ đã bị khóa, 422 nếu phiên hợp lệ nhưng thiếu hoặc sai `type`, và 405 cho POST. API đăng nhập thuộc Issue #6. API danh sách môn và việc dùng nhãn ghép trong No15–No17 thuộc T4.
+
+## API tìm kiếm giảng đường (No2)
+
+Chỉ admin được gọi `/app/controller/building.php`; dùng cookie phiên như ở mục Xác thực và phân quyền. Chưa đăng nhập nhận 401, giáo vụ nhận 403.
+
+- `GET ?keyword=A&page=1&per_page=10` tìm gần đúng trên mã, tên hoặc ghi chú. Bỏ `keyword` để lấy tất cả. `per_page` mặc định 10, hỗ trợ 10 hoặc 20. Nếu trang yêu cầu vượt trang cuối, API trả trang cuối hợp lệ.
+- `data.items` gồm `id`, `code`, `name`, `floors`, `note` và `room_count`. Thứ tự ID giảm dần. `data.pagination` gồm `page`, `per_page`, `total` và `total_pages`.
+- `DELETE ?id=42` xóa giảng đường trống. ID sai trả 422, ID không tồn tại trả 404. Nếu còn phòng, khóa ngoại chặn xóa và API trả 422 với thông báo “Giảng đường đang có phòng học, không thể xóa.”
+
+## API đăng ký giảng đường (No3)
+
+Gửi cookie phiên admin và `Content-Type: application/json` cho cả hai thao tác.
+
+| Yêu cầu | Kết quả |
+|---|---|
+| `POST /app/controller/building.php?action=confirm` | Kiểm tra dữ liệu và trùng lặp, không INSERT. Trả 200 với thông báo “Dữ liệu hợp lệ.” |
+| `POST /app/controller/building.php?action=register` | Kiểm tra lại toàn bộ dữ liệu rồi INSERT một dòng. Trả 201 với thông báo “Bạn đã đăng ký thành công giảng đường.” |
+
+Gửi lại đầy đủ dữ liệu khi đăng ký. Ví dụ body dùng cho cả hai bước
+
+```json
+{"code":"Q1","name":"Tòa Q1","floors":3,"note":"Khu giảng đường phía Đông"}
+```
+
+- `code` bắt buộc, tối đa 10 ký tự, chỉ gồm A–Z và 0–9, không trùng.
+- `name` bắt buộc, tối đa 100 ký tự, không trùng. Không cho phép ký tự điều khiển hoặc xuống dòng, kể cả ở hai đầu.
+- `floors` bắt buộc, số nguyên từ 1 đến 30 hoặc chuỗi chữ số biểu diễn số nguyên trong khoảng này.
+- `note` tùy chọn, tối đa 500 ký tự. Giữ xuống dòng CR/LF bên trong, từ chối các ký tự điều khiển khác. Bỏ qua trường này, gửi `null` hoặc chuỗi trống sau khi bỏ khoảng trắng đều lưu SQL `NULL`. Chuỗi `"0"` được giữ nguyên.
+
+Cả hai bước bỏ khoảng trắng hai đầu tên và ghi chú trước khi kiểm tra độ dài. API kiểm tra trùng theo mã và tên đã chuẩn hóa bằng collation của DB. Nếu một giao dịch khác ghi trước, khóa duy nhất chặn INSERT trùng và API trả 422 theo trường.
+
+Ví dụ phản hồi thành công và lỗi trùng tên
+
+```json
+{"success":true,"code":200,"message":"Dữ liệu hợp lệ.","data":null,"errors":{}}
+```
+
+```json
+{"success":true,"code":201,"message":"Bạn đã đăng ký thành công giảng đường.","data":null,"errors":{}}
+```
+
+```json
+{"success":false,"code":422,"message":"Dữ liệu không hợp lệ.","data":null,"errors":{"name":"Tên giảng đường đã tồn tại."}}
+```
+
+Các lỗi khác gồm 400 khi thiếu hoặc sai `action`, JSON hỏng hoặc không phải object, 401 khi chưa đăng nhập, 403 khi không có quyền hoặc Origin không được phép, 413 khi body vượt 1 MiB và 415 khi thiếu hoặc sai Content-Type.
