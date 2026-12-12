@@ -76,6 +76,7 @@ onMounted(() => load())
       <label for="building-keyword">Từ khóa</label>
       <input id="building-keyword" v-model="keyword" maxlength="100" :disabled="loading || deleting">
       <button :disabled="loading || deleting">Tìm kiếm</button>
+      <RouterLink :to="{ name: 'admin-buildings-register' }">Đăng ký giảng đường</RouterLink>
     </form>
 
     <p v-if="error" role="alert">{{ error }}</p>
