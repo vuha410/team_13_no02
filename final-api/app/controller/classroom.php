@@ -168,8 +168,8 @@ function parse_classroom_registration_input(array $input): array
     // 2. building_id: required positive integer, must exist in buildings
     $rawBuildingId = $input['building_id'] ?? null;
     $buildingId = null;
-    if ($rawBuildingId === null || $rawBuildingId === '') {
-        $errors['building_id'] = 'Giảng đường không hợp lệ.';
+    if ($rawBuildingId === null || (is_string($rawBuildingId) && trim($rawBuildingId) === '')) {
+        $errors['building_id'] = 'Hãy chọn giảng đường.';
     } else {
         $buildingValid = false;
         if (is_int($rawBuildingId)) {
@@ -177,7 +177,7 @@ function parse_classroom_registration_input(array $input): array
             $buildingId = $rawBuildingId;
         } elseif (is_string($rawBuildingId)) {
             $trimmedBuilding = trim($rawBuildingId);
-            if ($trimmedBuilding !== '' && ctype_digit($trimmedBuilding)) {
+            if (ctype_digit($trimmedBuilding)) {
                 $parsed = filter_var($trimmedBuilding, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                 if ($parsed !== false) {
                     $buildingValid = true;
