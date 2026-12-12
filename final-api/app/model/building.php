@@ -56,7 +56,7 @@ class BuildingModel
         return $stmt->fetch();
     }
 
-    public function create(string $code, string $name, int $floors, string $note): void
+    public function create(string $code, string $name, int $floors, ?string $note): void
     {
         $stmt = $this->db->prepare('INSERT INTO buildings (code, name, floors, note) VALUES (?, ?, ?, ?)');
         $stmt->execute([$code, $name, $floors, $note]);

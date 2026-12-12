@@ -24,6 +24,8 @@ async function submit() {
   try {
     const result = await api.post('/app/controller/building.php', form, { params: { action } })
     if (action === 'confirm') {
+      form.name = form.name.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+      form.note = form.note.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
       step.value = 'confirm'
     } else {
       message.value = result.message

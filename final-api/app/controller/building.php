@@ -60,10 +60,17 @@ class BuildingController
             $errors['code'] = 'Mã chỉ gồm chữ in hoa và số.';
         }
 
-        if (!is_string($name) || trim($name) === '') {
+        if (!is_string($name)) {
             $errors['name'] = 'Hãy nhập tên giảng đường.';
-        } elseif (mb_strlen($name, 'UTF-8') > 100) {
-            $errors['name'] = 'Không nhập quá 100 ký tự.';
+        } elseif (preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $name)) {
+            $errors['name'] = 'Tên giảng đường không được chứa ký tự điều khiển hoặc xuống dòng.';
+        } else {
+            $name = mb_trim($name);
+            if ($name === '') {
+                $errors['name'] = 'Hãy nhập tên giảng đường.';
+            } elseif (mb_strlen($name, 'UTF-8') > 100) {
+                $errors['name'] = 'Không nhập quá 100 ký tự.';
+            }
         }
 
         if ($floors === '') {
@@ -72,8 +79,15 @@ class BuildingController
             || !preg_match('/^[0-9]+$/D', (string) $floors) || $floors < 1 || $floors > 30) {
             $errors['floors'] = 'Số tầng phải là số nguyên từ 1 đến 30.';
         }
-        if (!is_string($note) || mb_strlen($note, 'UTF-8') > 500) {
-            $errors['note'] = 'Không nhập quá 500 ký tự.';
+        if (!is_string($note)) {
+            $errors['note'] = 'Ghi chú phải là văn bản.';
+        } elseif (preg_match('/(?![\r\n])\p{Cc}/u', $note)) {
+            $errors['note'] = 'Ghi chú không được chứa ký tự điều khiển ngoài xuống dòng.';
+        } else {
+            $note = mb_trim($note);
+            if (mb_strlen($note, 'UTF-8') > 500) {
+                $errors['note'] = 'Không nhập quá 500 ký tự.';
+            }
         }
 
         if (!isset($errors['code']) || !isset($errors['name'])) {
@@ -85,7 +99,7 @@ class BuildingController
         if ($errors) {
             throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
         }
-        return [$code, $name, (int) $floors, $note];
+        return [$code, $name, (int) $floors, $note === '' ? null : $note];
     }
 
     public function register(mixed $action, array $input): never
