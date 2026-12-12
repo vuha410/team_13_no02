@@ -56,6 +56,7 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/login` | Chưa đăng nhập | `views/auth/LoginView.vue` (một màn hình đăng nhập chung cho admin và giáo vụ) |
 | `/admin` | `admin` | `views/admin/AdminHomeView.vue` |
 | `/admin/classrooms` | `admin` | `views/admin/ClassroomListView.vue` (tìm kiếm, lọc, phân trang và xóa phòng học) |
+| `/admin/classrooms/register` | `admin` | `views/admin/ClassroomRegisterView.vue` (đăng ký phòng học mới) |
 | `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
 
