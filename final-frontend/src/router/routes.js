@@ -23,7 +23,10 @@ export const routes = [
     path: '/admin',
     component: MainLayout,
     meta: { role: 'admin' },
-    children: [{ path: '', name: 'admin-home', component: AdminHomeView }],
+    children: [
+      { path: '', name: 'admin-home', component: AdminHomeView },
+      { path: 'buildings', name: 'admin-buildings', component: () => import('@/views/admin/BuildingListView.vue') },
+    ],
   },
   {
     path: '/user',
