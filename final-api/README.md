@@ -56,6 +56,24 @@ $admin = require_admin();          // 401/403 được api_init() đổi thành 
 json_response(true, 'Loaded.', $model->list());
 ```
 
+## Quản lý phòng học (`classroom.php`)
+
+Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu session hợp lệ).
+
+- **Tìm kiếm & phân trang (`GET /app/controller/classroom.php`)**
+  - Query params tùy chọn:
+    - `building_id`: số nguyên dương (`buildings.id`).
+    - `min_capacity`: số nguyên dương `>= 1` (`classrooms.seats >= min_capacity`).
+    - `statuses[]` (hoặc `statuses=0,1`): danh sách trạng thái `available_flag` (`1`: Sẵn sàng, `0`: Bảo trì / không khả dụng). Bỏ trống để lấy tất cả.
+    - `keyword` (hoặc `q`): tìm gần đúng theo `room_no`.
+    - `page`: số trang (`>= 1`, tối đa `100000`, mặc định `1`).
+    - `per_page`: `10` hoặc `20` (mặc định `10`).
+  - Trả về `data`: `{ items: [...], pagination: { page, per_page, total, total_pages } }`, mỗi phần tử kèm mảng `devices` (`[{ code, name }]`).
+- **Xóa phòng học (`DELETE /app/controller/classroom.php?id={id}` hoặc JSON body `{ "id": ... }`)**
+  - Trả về `404` nếu phòng không tồn tại.
+  - Trả về `422` nếu phòng đã có bản ghi trong `timetables`.
+  - Ngược lại xóa dữ liệu liên quan trong `classroom_devices` và xóa phòng trong `classrooms` bên trong transaction.
+
 ## API đăng nhập (`controller/session.php`)
 
 Endpoint: `/app/controller/session.php`. Gửi JSON (`Content-Type: application/json`) và `credentials: 'include'` để mang cookie `NO2SESSID`.
