@@ -3,8 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import api, { ApiError } from '../../services/api'
 
 const STATUS_OPTIONS = [
-  { value: 1, label: 'Sẵn sàng' },
-  { value: 0, label: 'Bảo trì' },
+  { value: 1, label: 'Khả dụng' },
+  { value: 0, label: 'Không khả dụng' },
 ]
 
 const buildings = ref([])
@@ -230,7 +230,14 @@ function formatRowNumber(index) {
 }
 
 function statusLabel(flag) {
-  return Number(flag) === 1 ? 'Sẵn sàng' : 'Bảo trì'
+  return Number(flag) === 1 ? 'Khả dụng' : 'Không khả dụng'
+}
+
+function formatDevices(devices) {
+  if (!Array.isArray(devices) || devices.length === 0) {
+    return '—'
+  }
+  return devices.map((device) => device.name).join(', ')
 }
 
 onMounted(async () => {
@@ -371,12 +378,9 @@ onMounted(async () => {
                 </span>
               </td>
               <td>
-                <div v-if="room.devices && room.devices.length > 0" class="device-list">
-                  <span v-for="device in room.devices" :key="device.code" class="device-tag">
-                    {{ device.name }}
-                  </span>
-                </div>
-                <span v-else class="text-muted">Không có</span>
+                <span :class="{ 'text-muted': !room.devices || room.devices.length === 0 }">
+                  {{ formatDevices(room.devices) }}
+                </span>
               </td>
               <td class="col-actions">
                 <button
@@ -666,21 +670,6 @@ onMounted(async () => {
 .status-inactive {
   background: #fee2e2;
   color: #991b1b;
-}
-
-.device-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.device-tag {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.8rem;
 }
 
 .text-muted {
