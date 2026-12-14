@@ -78,18 +78,21 @@ VITE_API_BASE_URL=http://localhost/final-api
 
 ### Class giao diện dùng chung (`src/assets/main.css`)
 
-Các màn quản trị dùng chung một bộ class, với màu và kích thước lấy theo màn Tìm kiếm phòng học (No5). Style riêng của từng view chỉ dùng cho bố cục đặc thù và đặt trong `<style scoped>`.
+Mọi màn quản trị dùng chung một bộ class với theme xanh–tím (biến `--gradient-brand`, `--gradient-button` và các biến khác trong `:root`). Style riêng của từng view chỉ dùng cho bố cục đặc thù và đặt trong `<style scoped>`.
 
 | Nhóm | Class | Dùng cho |
 |---|---|---|
-| Tiêu đề trang | `page-header`, `page-subtitle` | Đầu trang gồm `h1`, dòng mô tả và nút chính bên phải |
-| Khung | `panel`, `panel-title` | Khung nền trắng bo góc cho form tìm kiếm, bảng và form nhập |
-| Nút | `btn` kết hợp với `btn-primary`, `btn-secondary` hoặc `btn-danger`; thêm `btn-sm` cho nút nhỏ | `<button>` và `RouterLink` có dạng nút |
+| Tiêu đề trang | `page-header` > `page-heading` > `page-icon` + (`h1`, `page-subtitle`) | Banner gradient đầu trang, nút bên phải tự đổi sang màu trắng |
+| Khung | `panel`, `panel-title` | Khung nền trắng có bóng cho form tìm kiếm, bảng và form nhập |
+| Nút | `btn` kết hợp với `btn-primary`, `btn-secondary`, `btn-danger` hoặc `btn-danger-soft` (nút xóa trong bảng); thêm `btn-sm` cho nút nhỏ | `<button>` và `RouterLink` có dạng nút |
 | Form | `form-stack`, `form-grid`, `form-field`, `form-label`, `form-control`, `field-error`, `field-hint`, `checkbox-group`, `checkbox-item`, `form-actions` | Ô nhập, chọn và textarea. Đặt `aria-invalid="true"` để viền đỏ khi có lỗi |
 | Thông báo | `alert` kết hợp với `alert-success`, `alert-error` hoặc `alert-info` | Kết quả thao tác và lỗi chung |
-| Bảng | `table-toolbar`, `inline-control`, `table-wrapper`, `data-table`, `col-number`, `col-actions`, `empty-cell`, `pagination` | Danh sách kết quả, cuộn ngang trên màn hẹp |
+| Bảng | `table-toolbar`, `total-pill`, `inline-control`, `table-wrapper`, `data-table`, `col-number`, `col-actions`, `empty-cell`, `pagination` | Danh sách kết quả, cuộn ngang trên màn hẹp |
+| Nhãn | `code-pill` (mã), `count-pill` (số đếm), `badge` kết hợp với `badge-active` hoặc `badge-inactive` | Mã giảng đường/phòng, số phòng, trạng thái Khả dụng/Không khả dụng |
 | Luồng đăng ký | `steps` (dùng `aria-current="step"` và `is-done`), `confirm-list` | Thanh bước Nhập thông tin → Xác nhận → Hoàn tất và bảng xác nhận |
-| Khác | `badge`, `text-muted`, `text-strong` | Nhãn trạng thái và chữ phụ |
+| Khác | `text-muted`, `text-strong` | Chữ phụ, chữ đậm |
+
+Icon dùng component `src/components/AppIcon.vue`, ví dụ `<AppIcon name="building" :size="20" />`. Các icon có sẵn: `building`, `classroom`, `subject`, `users`, `calendar`, `home`, `plus`, `list`, `search`. Muốn thêm icon thì thêm đường vẽ SVG (khung 24×24) vào `PATHS`. Icon của các mục menu khai báo bằng khóa `icon` trong `src/config/menu.js`.
 
 Không đặt tên class riêng trùng các tên trên. Nếu bắt buộc phải trùng, style `scoped` của view sẽ ghi đè style chung.
 

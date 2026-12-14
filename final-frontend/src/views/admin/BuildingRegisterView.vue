@@ -1,6 +1,7 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import api from '@/services/api'
+import AppIcon from '@/components/AppIcon.vue'
 
 const labels = {
   code: 'Mã giảng đường',
@@ -47,11 +48,16 @@ async function submit() {
 <template>
   <section aria-labelledby="registration-title">
     <header class="page-header">
-      <div>
-        <h1 id="registration-title">Đăng ký giảng đường</h1>
-        <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
+      <div class="page-heading">
+        <span class="page-icon"><AppIcon name="building" :size="26" /></span>
+        <div>
+          <h1 id="registration-title">Đăng ký giảng đường</h1>
+          <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
+        </div>
       </div>
-      <RouterLink :to="{ name: 'admin-buildings' }" class="btn btn-secondary">Danh sách giảng đường</RouterLink>
+      <RouterLink :to="{ name: 'admin-buildings' }" class="btn btn-secondary">
+        <AppIcon name="list" :size="18" />Danh sách giảng đường
+      </RouterLink>
     </header>
 
     <ol class="steps" aria-label="Các bước đăng ký">

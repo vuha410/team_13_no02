@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '@/services/api'
 import { homePathFor, login } from '@/services/auth'
+import AppIcon from '@/components/AppIcon.vue'
 
 const router = useRouter()
 const form = reactive({ login_id: '', password: '' })
@@ -41,6 +42,7 @@ async function submit() {
 <template>
   <main class="login-page">
     <form class="login-card" novalidate @submit.prevent="submit">
+      <span class="login-logo"><AppIcon name="building" :size="28" /></span>
       <h1>Đăng nhập</h1>
       <p class="subtitle">Hệ thống quản lý giảng đường</p>
 
@@ -88,21 +90,64 @@ async function submit() {
 
 <style scoped>
 .login-page {
+  position: relative;
   display: flex;
   min-height: 100vh;
   align-items: center;
   justify-content: center;
   padding: 1rem;
+  overflow: hidden;
+  background: var(--gradient-brand);
+}
+
+.login-page::before,
+.login-page::after {
+  position: absolute;
+  border-radius: 50%;
+  content: '';
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.login-page::before {
+  top: -140px;
+  left: -120px;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.55), transparent 70%);
+}
+
+.login-page::after {
+  right: -120px;
+  bottom: -160px;
+  width: 460px;
+  height: 460px;
+  background: radial-gradient(circle, rgba(192, 132, 252, 0.5), transparent 70%);
+}
+
+.login-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0.9rem;
+  border-radius: 14px;
+  background: var(--gradient-brand);
+  box-shadow: 0 10px 22px -10px rgba(79, 70, 229, 0.8);
+  color: #ffffff;
 }
 
 .login-card {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 380px;
-  padding: 1.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+  max-width: 390px;
+  padding: 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 30px 60px -24px rgba(15, 23, 42, 0.55);
 }
 
 h1 {
@@ -129,15 +174,19 @@ label {
 
 input {
   width: 100%;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d6dbe8;
+  border-radius: 8px;
+  background: #fbfcff;
   font: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 input:focus {
-  outline: 2px solid #bfdbfe;
-  border-color: var(--color-primary);
+  border-color: #6366f1;
+  outline: none;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
 }
 
 input[aria-invalid='true'] {
@@ -159,10 +208,12 @@ input[aria-invalid='true'] {
 
 .submit {
   width: 100%;
-  padding: 0.65rem;
+  margin-top: 0.25rem;
+  padding: 0.7rem;
   border: 0;
-  border-radius: 6px;
-  background: var(--color-primary);
+  border-radius: 8px;
+  background: var(--gradient-button);
+  box-shadow: 0 10px 20px -10px rgba(79, 70, 229, 0.85);
   color: #ffffff;
   font: inherit;
   font-weight: 600;
@@ -170,7 +221,7 @@ input[aria-invalid='true'] {
 }
 
 .submit:hover:not(:disabled) {
-  background: var(--color-primary-dark);
+  filter: brightness(1.08);
 }
 
 .submit:disabled {

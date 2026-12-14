@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import api, { ApiError } from '@/services/api'
+import AppIcon from '@/components/AppIcon.vue'
 
 const buildings = ref([])
 const devices = ref([])
@@ -122,11 +123,16 @@ onMounted(() => {
 <template>
   <section aria-labelledby="classroom-registration-title">
     <header class="page-header">
-      <div>
-        <h1 id="classroom-registration-title">Đăng ký phòng học</h1>
-        <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
+      <div class="page-heading">
+        <span class="page-icon"><AppIcon name="classroom" :size="26" /></span>
+        <div>
+          <h1 id="classroom-registration-title">Đăng ký phòng học</h1>
+          <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
+        </div>
       </div>
-      <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-secondary">Danh sách phòng học</RouterLink>
+      <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-secondary">
+        <AppIcon name="list" :size="18" />Danh sách phòng học
+      </RouterLink>
     </header>
 
     <ol class="steps" aria-label="Các bước đăng ký">
@@ -253,7 +259,7 @@ onMounted(() => {
         <dl class="confirm-list">
           <div>
             <dt>Số phòng</dt>
-            <dd>{{ form.room_no }}</dd>
+            <dd><span class="code-pill">{{ form.room_no }}</span></dd>
           </div>
           <div>
             <dt>Giảng đường</dt>
@@ -300,20 +306,15 @@ onMounted(() => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface-muted);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.device-option:hover {
+  border-color: #c7d2fe;
 }
 
 .device-option:has(input:checked) {
   border-color: #93c5fd;
   background: var(--color-primary-soft);
-}
-
-.badge-active {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.badge-inactive {
-  background: #fee2e2;
-  color: #991b1b;
 }
 </style>

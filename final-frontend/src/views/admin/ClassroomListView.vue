@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import api, { ApiError } from '../../services/api'
+import AppIcon from '@/components/AppIcon.vue'
 
 const STATUS_OPTIONS = [
   { value: 1, label: 'Khả dụng' },
@@ -248,20 +249,23 @@ onMounted(async () => {
 <template>
   <section class="classroom-page">
     <header class="page-header">
-      <div>
-        <h1>Quản lý phòng học</h1>
-        <p class="subtitle">Tìm kiếm, lọc và quản lý danh sách phòng học trong hệ thống.</p>
+      <div class="page-heading">
+        <span class="page-icon"><AppIcon name="classroom" :size="26" /></span>
+        <div>
+          <h1>Quản lý phòng học</h1>
+          <p class="page-subtitle">Tìm kiếm, lọc và quản lý danh sách phòng học trong hệ thống.</p>
+        </div>
       </div>
       <RouterLink :to="{ name: 'admin-classrooms-register' }" class="btn btn-primary">
-        Đăng ký phòng học
+        <AppIcon name="plus" :size="18" />Đăng ký phòng học
       </RouterLink>
     </header>
 
-    <form class="filter-card" @submit.prevent="handleSearch">
-      <div class="filter-grid">
+    <form class="panel" @submit.prevent="handleSearch">
+      <div class="form-grid">
         <div class="form-field">
-          <label for="building-filter">Giảng đường</label>
-          <select id="building-filter" v-model="filters.buildingId">
+          <label class="form-label" for="building-filter">Giảng đường</label>
+          <select id="building-filter" v-model="filters.buildingId" class="form-control">
             <option value="">Tất cả giảng đường</option>
             <option v-for="building in buildings" :key="building.id" :value="String(building.id)">
               {{ building.name }}
@@ -271,9 +275,10 @@ onMounted(async () => {
         </div>
 
         <div class="form-field">
-          <label for="capacity-filter">Số chỗ tối thiểu</label>
+          <label class="form-label" for="capacity-filter">Số chỗ tối thiểu</label>
           <input
             id="capacity-filter"
+            class="form-control"
             v-model="filters.minCapacity"
             type="number"
             min="1"
@@ -285,9 +290,10 @@ onMounted(async () => {
         </div>
 
         <div class="form-field">
-          <label for="keyword-filter">Số phòng / Từ khóa</label>
+          <label class="form-label" for="keyword-filter">Số phòng / Từ khóa</label>
           <input
             id="keyword-filter"
+            class="form-control"
             v-model="filters.keyword"
             type="text"
             maxlength="100"
@@ -296,7 +302,7 @@ onMounted(async () => {
         </div>
 
         <div class="form-field">
-          <span class="field-label">Trạng thái</span>
+          <span class="form-label">Trạng thái</span>
           <div class="checkbox-group">
             <label v-for="status in STATUS_OPTIONS" :key="status.value" class="checkbox-item">
               <input v-model="filters.statuses" type="checkbox" :value="status.value" />
@@ -307,9 +313,9 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="filter-actions">
+      <div class="form-actions">
         <button type="submit" class="btn btn-primary" :disabled="loading">
-          Tìm kiếm
+          <AppIcon name="search" :size="18" />Tìm kiếm
         </button>
         <button type="button" class="btn btn-secondary" :disabled="loading" @click="handleReset">
           Đặt lại
@@ -330,15 +336,15 @@ onMounted(async () => {
       {{ listError }}
     </div>
 
-    <div class="table-card">
+    <div class="panel">
       <div class="table-toolbar">
-        <p class="total-count">
-          Tổng số: <strong>{{ pagination.total }}</strong> phòng học
+        <p>
+          Tổng số: <span class="total-pill">{{ pagination.total }}</span> phòng học
         </p>
 
-        <div class="per-page-control">
+        <div class="inline-control">
           <label for="per-page-select">Hiển thị</label>
-          <select id="per-page-select" v-model.number="pagination.per_page" @change="handlePerPageChange">
+          <select id="per-page-select" v-model.number="pagination.per_page" class="form-control" @change="handlePerPageChange">
             <option :value="10">10 dòng</option>
             <option :value="20">20 dòng</option>
           </select>
@@ -346,14 +352,14 @@ onMounted(async () => {
       </div>
 
       <div class="table-wrapper">
-        <table class="classroom-table">
+        <table class="data-table">
           <thead>
             <tr>
               <th>STT</th>
               <th>ID</th>
               <th>Số phòng</th>
               <th>Giảng đường</th>
-              <th>Số chỗ</th>
+              <th class="col-number">Số chỗ</th>
               <th>Trạng thái</th>
               <th>Thiết bị</th>
               <th class="col-actions">Thao tác</th>
@@ -368,14 +374,14 @@ onMounted(async () => {
             </tr>
             <tr v-for="(room, index) in classrooms" v-else :key="room.id">
               <td>{{ formatRowNumber(index) }}</td>
-              <td>#{{ room.id }}</td>
-              <td class="room-no">{{ room.room_no }}</td>
+              <td class="text-muted">#{{ room.id }}</td>
+              <td><span class="code-pill">{{ room.room_no }}</span></td>
               <td>{{ room.building_name }}</td>
-              <td>{{ room.seats }}</td>
+              <td class="col-number">{{ room.seats }}</td>
               <td>
                 <span
-                  class="status-badge"
-                  :class="Number(room.available_flag) === 1 ? 'status-active' : 'status-inactive'"
+                  class="badge"
+                  :class="Number(room.available_flag) === 1 ? 'badge-active' : 'badge-inactive'"
                 >
                   {{ statusLabel(room.available_flag) }}
                 </span>
@@ -388,7 +394,7 @@ onMounted(async () => {
               <td class="col-actions">
                 <button
                   type="button"
-                  class="btn btn-danger btn-sm"
+                  class="btn btn-danger-soft btn-sm"
                   :disabled="deleting"
                   @click="openDeleteModal(room)"
                 >
@@ -454,271 +460,26 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.classroom-page {
-  width: 100%;
-  color: #1f2937;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.page-header h1 {
-  margin: 0 0 4px;
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.subtitle {
-  margin: 0;
-  color: #6b7280;
-  font-size: 0.95rem;
-}
-
-.page-header .btn {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-}
-
-.filter-card,
-.table-card {
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 18px;
-  margin-bottom: 18px;
-}
-
-.filter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.form-field label,
-.field-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #374151;
-}
-
-.form-field input[type='text'],
-.form-field input[type='number'],
-.form-field select,
-.per-page-control select {
-  padding: 8px 10px;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.925rem;
-  background: #fff;
-}
-
-.checkbox-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding-top: 4px;
-}
-
-.checkbox-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 400;
-  cursor: pointer;
-}
-
-.field-hint {
-  margin: 0;
-  font-size: 0.8rem;
-  color: #6b7280;
-}
-
-.field-error {
-  margin: 0;
-  font-size: 0.82rem;
-  color: #dc2626;
-}
-
-.filter-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.btn {
-  border: 1px solid transparent;
-  border-radius: 6px;
-  padding: 8px 14px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-sm {
-  padding: 5px 10px;
-  font-size: 0.85rem;
-}
-
-.btn-primary {
-  background: #2563eb;
-  color: #ffffff;
-}
-
-.btn-secondary {
-  background: #f3f4f6;
-  border-color: #d1d5db;
-  color: #374151;
-}
-
-.btn-danger {
-  background: #dc2626;
-  color: #ffffff;
-}
-
-.alert {
-  padding: 12px 14px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  font-size: 0.925rem;
-}
-
-.alert-success {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
-}
-
-.alert-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-}
-
-.table-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.total-count {
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.per-page-control {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-}
-
-.table-wrapper {
-  overflow-x: auto;
-}
-
-.classroom-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.92rem;
-}
-
-.classroom-table th,
-.classroom-table td {
-  padding: 10px 12px;
-  border-bottom: 1px solid #e5e7eb;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.classroom-table th {
-  background: #f9fafb;
-  font-weight: 600;
-  color: #374151;
-}
-
-.room-no {
-  font-weight: 600;
-}
-
-.col-actions {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.empty-cell {
-  text-align: center;
-  color: #6b7280;
-  padding: 24px 12px;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.status-active {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.status-inactive {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.text-muted {
-  color: #9ca3af;
-}
-
-.pagination {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  margin-top: 16px;
-}
-
+/* Giao diện chung nằm trong src/assets/main.css (issue #26); ở đây chỉ giữ hộp thoại xác nhận xóa. */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.5);
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  z-index: 50;
+  background: rgba(17, 24, 39, 0.5);
+  backdrop-filter: blur(2px);
 }
 
 .modal-card {
   width: 100%;
   max-width: 420px;
+  padding: 22px;
+  border-top: 4px solid var(--color-danger-strong);
+  border-radius: var(--radius-card);
   background: #ffffff;
-  border-radius: 10px;
-  padding: 20px;
   box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
 }
 
