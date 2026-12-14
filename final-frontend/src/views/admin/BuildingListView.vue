@@ -71,97 +71,132 @@ onMounted(() => load())
 
 <template>
   <section aria-labelledby="building-list-title" :aria-busy="loading || deleting">
-    <h1 id="building-list-title">Tìm kiếm giảng đường</h1>
-    <form class="toolbar" @submit.prevent="search">
-      <label for="building-keyword">Từ khóa</label>
-      <input id="building-keyword" v-model="keyword" maxlength="100" :disabled="loading || deleting">
-      <button :disabled="loading || deleting">Tìm kiếm</button>
-      <RouterLink :to="{ name: 'admin-buildings-register' }">Đăng ký giảng đường</RouterLink>
+    <header class="page-header">
+      <div>
+        <h1 id="building-list-title">Tìm kiếm giảng đường</h1>
+        <p class="page-subtitle">Tra cứu theo mã, tên hoặc ghi chú của giảng đường.</p>
+      </div>
+      <RouterLink :to="{ name: 'admin-buildings-register' }" class="btn btn-primary">Đăng ký giảng đường</RouterLink>
+    </header>
+
+    <form class="panel search-form" @submit.prevent="search">
+      <div class="form-field search-field">
+        <label class="form-label" for="building-keyword">Từ khóa</label>
+        <input
+          id="building-keyword"
+          v-model="keyword"
+          class="form-control"
+          maxlength="100"
+          placeholder="Nhập mã, tên hoặc ghi chú"
+          :disabled="loading || deleting"
+        >
+      </div>
+      <button class="btn btn-primary" :disabled="loading || deleting">Tìm kiếm</button>
     </form>
 
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="notice" role="status">{{ notice }}</p>
-    <p v-if="loading" role="status">Đang tải danh sách…</p>
+    <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+    <p v-if="notice" class="alert alert-success" role="status">{{ notice }}</p>
 
-    <div class="toolbar">
-      <p>Số giảng đường tìm thấy: {{ pagination.total }}</p>
-      <label for="building-page-size">Số dòng mỗi trang</label>
-      <select id="building-page-size" v-model.number="perPage" :disabled="loading || deleting" @change="changePageSize">
-        <option :value="10">10</option>
-        <option :value="20">20</option>
-      </select>
+    <div class="panel">
+      <div class="table-toolbar">
+        <p>Số giảng đường tìm thấy: <strong>{{ pagination.total }}</strong></p>
+        <div class="inline-control">
+          <label for="building-page-size">Số dòng mỗi trang</label>
+          <select
+            id="building-page-size"
+            v-model.number="perPage"
+            class="form-control"
+            :disabled="loading || deleting"
+            @change="changePageSize"
+          >
+            <option :value="10">10</option>
+            <option :value="20">20</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">STT</th>
+              <th scope="col">Mã</th>
+              <th scope="col">Tên giảng đường</th>
+              <th scope="col" class="col-number">Số tầng</th>
+              <th scope="col" class="col-number">Số phòng</th>
+              <th scope="col">Ghi chú</th>
+              <th scope="col" class="col-actions">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="loading">
+              <td colspan="7" class="empty-cell" role="status">Đang tải danh sách…</td>
+            </tr>
+            <tr v-else-if="!error && buildings.length === 0">
+              <td colspan="7" class="empty-cell">Không tìm thấy giảng đường.</td>
+            </tr>
+            <tr v-for="(building, index) in buildings" :key="building.id">
+              <td>{{ (pagination.page - 1) * pagination.per_page + index + 1 }}</td>
+              <td class="text-strong">{{ building.code }}</td>
+              <td>{{ building.name }}</td>
+              <td class="col-number">{{ building.floors }}</td>
+              <td class="col-number">{{ building.room_count }}</td>
+              <td class="note-cell" :title="building.note || undefined">
+                <span v-if="building.note">{{ shortenNote(building.note) }}</span>
+                <span v-else class="text-muted">—</span>
+              </td>
+              <td class="col-actions">
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  :disabled="loading || deleting"
+                  @click="removeBuilding(building)"
+                >
+                  Xóa
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <nav v-if="pagination.total_pages > 1" class="pagination" aria-label="Phân trang giảng đường">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :disabled="loading || deleting || pagination.page === 1"
+          @click="load(pagination.page - 1)"
+        >
+          Trang trước
+        </button>
+        <span>Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :disabled="loading || deleting || pagination.page === pagination.total_pages"
+          @click="load(pagination.page + 1)"
+        >
+          Trang sau
+        </button>
+      </nav>
     </div>
-
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">STT</th>
-            <th scope="col">Mã</th>
-            <th scope="col">Tên giảng đường</th>
-            <th scope="col">Số tầng</th>
-            <th scope="col">Số phòng</th>
-            <th scope="col">Ghi chú</th>
-            <th scope="col">Thao tác</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-if="!loading && !error && buildings.length === 0">
-            <td colspan="7">Không tìm thấy giảng đường.</td>
-          </tr>
-          <tr v-for="(building, index) in buildings" :key="building.id">
-            <td>{{ (pagination.page - 1) * pagination.per_page + index + 1 }}</td>
-            <td>{{ building.code }}</td>
-            <td>{{ building.name }}</td>
-            <td>{{ building.floors }}</td>
-            <td>{{ building.room_count }}</td>
-            <td :title="building.note || undefined">{{ shortenNote(building.note) }}</td>
-            <td>
-              <button type="button" :disabled="loading || deleting" @click="removeBuilding(building)">Xóa</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <nav v-if="pagination.total_pages > 1" class="toolbar" aria-label="Phân trang giảng đường">
-      <button type="button" :disabled="loading || deleting || pagination.page === 1" @click="load(pagination.page - 1)">
-        Trang trước
-      </button>
-      <span>Trang {{ pagination.page }} / {{ pagination.total_pages }}</span>
-      <button
-        type="button"
-        :disabled="loading || deleting || pagination.page === pagination.total_pages"
-        @click="load(pagination.page + 1)"
-      >
-        Trang sau
-      </button>
-    </nav>
   </section>
 </template>
 
 <style scoped>
-.toolbar {
-  align-items: center;
+.search-form {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-block: 1rem;
+  align-items: flex-end;
+  gap: 12px;
 }
 
-.table-scroll {
-  overflow-x: auto;
+.search-field {
+  flex: 1 1 260px;
 }
 
-table {
-  border-collapse: collapse;
-  text-align: left;
-  width: 100%;
-}
-
-th,
-td {
-  border-bottom: 1px solid #d1d5db;
-  padding: 0.625rem;
+.note-cell {
+  max-width: 260px;
+  overflow-wrap: anywhere;
 }
 </style>

@@ -121,135 +121,164 @@ onMounted(() => {
 
 <template>
   <section aria-labelledby="classroom-registration-title">
-    <h1 id="classroom-registration-title">Đăng ký phòng học</h1>
-
-    <p v-if="catalogError" role="alert">{{ catalogError }}</p>
-
-    <template v-if="step === 'done'">
-      <h2>Hoàn tất</h2>
-      <p role="status">{{ message }}</p>
-      <div class="done-actions">
-        <RouterLink :to="{ name: 'admin-classrooms' }">Danh sách phòng học</RouterLink>
-        <button type="button" @click="resetForm">Đăng ký phòng học khác</button>
-        <RouterLink :to="{ name: 'admin-home' }">Trở về trang chủ</RouterLink>
+    <header class="page-header">
+      <div>
+        <h1 id="classroom-registration-title">Đăng ký phòng học</h1>
+        <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
       </div>
-    </template>
+      <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-secondary">Danh sách phòng học</RouterLink>
+    </header>
 
-    <form v-else novalidate :aria-busy="pending || catalogLoading" @submit.prevent="submit">
-      <p v-if="message" role="alert">{{ message }}</p>
+    <ol class="steps" aria-label="Các bước đăng ký">
+      <li :class="{ 'is-done': step !== 'input' }" :aria-current="step === 'input' ? 'step' : undefined">Nhập thông tin</li>
+      <li :class="{ 'is-done': step === 'done' }" :aria-current="step === 'confirm' ? 'step' : undefined">Xác nhận</li>
+      <li :aria-current="step === 'done' ? 'step' : undefined">Hoàn tất</li>
+    </ol>
+
+    <p v-if="catalogError" class="alert alert-error" role="alert">{{ catalogError }}</p>
+
+    <div v-if="step === 'done'" class="panel form-panel">
+      <h2 class="panel-title">Hoàn tất</h2>
+      <p class="alert alert-success" role="status">{{ message }}</p>
+      <div class="form-actions">
+        <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-primary">Danh sách phòng học</RouterLink>
+        <button type="button" class="btn btn-secondary" @click="resetForm">Đăng ký phòng học khác</button>
+        <RouterLink :to="{ name: 'admin-home' }" class="btn btn-secondary">Trở về trang chủ</RouterLink>
+      </div>
+    </div>
+
+    <form v-else class="panel form-panel" novalidate :aria-busy="pending || catalogLoading" @submit.prevent="submit">
+      <p v-if="message" class="alert alert-error" role="alert">{{ message }}</p>
 
       <template v-if="step === 'input'">
-        <h2>Nhập thông tin</h2>
+        <h2 class="panel-title">Nhập thông tin</h2>
 
-        <div class="field">
-          <label for="room_no">Số phòng</label>
-          <input
-            id="room_no"
-            v-model="form.room_no"
-            type="text"
-            maxlength="20"
-            placeholder="Ví dụ: A101"
-            :disabled="pending"
-            :aria-describedby="errors.room_no ? 'room_no-error' : undefined"
-          />
-          <span v-if="errors.room_no" id="room_no-error" role="alert">{{ errors.room_no }}</span>
-        </div>
-
-        <div class="field">
-          <label for="building_id">Giảng đường</label>
-          <select
-            id="building_id"
-            v-model="form.building_id"
-            :disabled="pending || catalogLoading"
-            :aria-describedby="errors.building_id ? 'building_id-error' : undefined"
-          >
-            <option value="">Chọn giảng đường</option>
-            <option v-for="building in buildings" :key="building.id" :value="String(building.id)">
-              {{ building.name }}
-            </option>
-          </select>
-          <span v-if="errors.building_id" id="building_id-error" role="alert">{{ errors.building_id }}</span>
-        </div>
-
-        <div class="field">
-          <label for="seats">Số chỗ ngồi</label>
-          <input
-            id="seats"
-            v-model="form.seats"
-            type="number"
-            min="1"
-            max="500"
-            step="1"
-            placeholder="1 - 500"
-            :disabled="pending"
-            :aria-describedby="errors.seats ? 'seats-error' : undefined"
-          />
-          <span v-if="errors.seats" id="seats-error" role="alert">{{ errors.seats }}</span>
-        </div>
-
-        <div class="field">
-          <label class="checkbox-label" for="available_flag">
-            <input
-              id="available_flag"
-              v-model="form.available_flag"
-              type="checkbox"
-              :disabled="pending"
-              :aria-describedby="errors.available_flag ? 'available_flag-error' : undefined"
-            />
-            <span>Khả dụng</span>
-          </label>
-          <span v-if="errors.available_flag" id="available_flag-error" role="alert">{{ errors.available_flag }}</span>
-        </div>
-
-        <div class="field">
-          <span class="field-title">Thiết bị</span>
-          <div class="checkbox-group" :aria-describedby="errors.device_codes ? 'device_codes-error' : undefined">
-            <label v-for="device in devices" :key="device.code" class="checkbox-label">
+        <div class="form-stack">
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="room_no">Số phòng</label>
               <input
-                v-model="form.device_codes"
-                type="checkbox"
-                :value="device.code"
-                :disabled="pending || catalogLoading"
+                id="room_no"
+                v-model="form.room_no"
+                class="form-control"
+                type="text"
+                maxlength="20"
+                placeholder="Ví dụ: A101"
+                :disabled="pending"
+                :aria-invalid="errors.room_no ? 'true' : undefined"
+                :aria-describedby="errors.room_no ? 'room_no-error' : undefined"
               />
-              <span>{{ device.name }}</span>
-            </label>
+              <span v-if="errors.room_no" id="room_no-error" class="field-error" role="alert">{{ errors.room_no }}</span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="building_id">Giảng đường</label>
+              <select
+                id="building_id"
+                v-model="form.building_id"
+                class="form-control"
+                :disabled="pending || catalogLoading"
+                :aria-invalid="errors.building_id ? 'true' : undefined"
+                :aria-describedby="errors.building_id ? 'building_id-error' : undefined"
+              >
+                <option value="">Chọn giảng đường</option>
+                <option v-for="building in buildings" :key="building.id" :value="String(building.id)">
+                  {{ building.name }}
+                </option>
+              </select>
+              <span v-if="errors.building_id" id="building_id-error" class="field-error" role="alert">{{ errors.building_id }}</span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="seats">Số chỗ ngồi</label>
+              <input
+                id="seats"
+                v-model="form.seats"
+                class="form-control"
+                type="number"
+                min="1"
+                max="500"
+                step="1"
+                placeholder="1 - 500"
+                :disabled="pending"
+                :aria-invalid="errors.seats ? 'true' : undefined"
+                :aria-describedby="errors.seats ? 'seats-error' : undefined"
+              />
+              <span v-if="errors.seats" id="seats-error" class="field-error" role="alert">{{ errors.seats }}</span>
+            </div>
           </div>
-          <span v-if="errors.device_codes" id="device_codes-error" role="alert">{{ errors.device_codes }}</span>
+
+          <div class="form-field">
+            <span class="form-label">Thiết bị</span>
+            <div class="checkbox-group device-group" :aria-describedby="errors.device_codes ? 'device_codes-error' : undefined">
+              <label v-for="device in devices" :key="device.code" class="checkbox-item device-option">
+                <input
+                  v-model="form.device_codes"
+                  type="checkbox"
+                  :value="device.code"
+                  :disabled="pending || catalogLoading"
+                />
+                <span>{{ device.name }}</span>
+              </label>
+            </div>
+            <span v-if="errors.device_codes" id="device_codes-error" class="field-error" role="alert">{{ errors.device_codes }}</span>
+          </div>
+
+          <div class="form-field">
+            <label class="checkbox-item" for="available_flag">
+              <input
+                id="available_flag"
+                v-model="form.available_flag"
+                type="checkbox"
+                :disabled="pending"
+                :aria-describedby="errors.available_flag ? 'available_flag-error' : 'available_flag-hint'"
+              />
+              <span class="text-strong">Khả dụng</span>
+            </label>
+            <p id="available_flag-hint" class="field-hint">
+              Bỏ chọn khi phòng đang sửa chữa hoặc ngừng sử dụng: phòng sẽ không được đề xuất khi xếp thời khóa biểu.
+            </p>
+            <span v-if="errors.available_flag" id="available_flag-error" class="field-error" role="alert">{{ errors.available_flag }}</span>
+          </div>
         </div>
 
-        <div class="actions">
-          <button :disabled="pending || catalogLoading">Xác nhận</button>
-          <RouterLink :to="{ name: 'admin-classrooms' }">Hủy</RouterLink>
+        <div class="form-actions">
+          <button class="btn btn-primary" :disabled="pending || catalogLoading">Xác nhận</button>
+          <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-secondary">Hủy</RouterLink>
         </div>
       </template>
 
       <template v-else>
-        <h2>Xác nhận thông tin</h2>
-        <dl>
-          <div class="field">
+        <h2 class="panel-title">Xác nhận thông tin</h2>
+        <dl class="confirm-list">
+          <div>
             <dt>Số phòng</dt>
             <dd>{{ form.room_no }}</dd>
           </div>
-          <div class="field">
+          <div>
             <dt>Giảng đường</dt>
             <dd>{{ selectedBuildingName }}</dd>
           </div>
-          <div class="field">
+          <div>
             <dt>Số chỗ ngồi</dt>
             <dd>{{ form.seats }}</dd>
           </div>
-          <div class="field">
+          <div>
             <dt>Trạng thái</dt>
-            <dd>{{ form.available_flag ? 'Khả dụng' : 'Không khả dụng' }}</dd>
+            <dd>
+              <span class="badge" :class="form.available_flag ? 'badge-active' : 'badge-inactive'">
+                {{ form.available_flag ? 'Khả dụng' : 'Không khả dụng' }}
+              </span>
+            </dd>
           </div>
-          <div class="field">
+          <div>
             <dt>Thiết bị</dt>
             <dd>{{ selectedDeviceNames }}</dd>
           </div>
         </dl>
-        <div class="actions">
-          <button type="button" :disabled="pending" @click="step = 'input'; message = ''">Sửa lại</button>
-          <button :disabled="pending">Đăng ký</button>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" :disabled="pending" @click="step = 'input'; message = ''">Sửa lại</button>
+          <button class="btn btn-primary" :disabled="pending">Đăng ký</button>
         </div>
       </template>
     </form>
@@ -257,57 +286,34 @@ onMounted(() => {
 </template>
 
 <style scoped>
-form {
-  max-width: 36rem;
+.form-panel {
+  max-width: 48rem;
 }
 
-.field {
+.device-group {
   display: grid;
-  gap: 0.375rem;
-  margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 }
 
-label,
-dt,
-.field-title {
-  font-weight: 600;
+.device-option {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-muted);
 }
 
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 400;
+.device-option:has(input:checked) {
+  border-color: #93c5fd;
+  background: var(--color-primary-soft);
 }
 
-.checkbox-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
+.badge-active {
+  background: #dcfce7;
+  color: #166534;
 }
 
-input[type='text'],
-input[type='number'],
-select {
-  min-width: 0;
-  padding: 0.5rem;
-  font: inherit;
-}
-
-dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-[role='alert'] {
-  color: #b91c1c;
-}
-
-.actions,
-.done-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
+.badge-inactive {
+  background: #fee2e2;
+  color: #991b1b;
 }
 </style>

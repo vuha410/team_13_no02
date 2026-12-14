@@ -284,4 +284,35 @@ onBeforeUnmount(() => {
   color: #9ca3af;
   cursor: not-allowed;
 }
+
+/* Màn hẹp: menu xuống hàng riêng và cuộn ngang, không làm tràn trang (issue #26). */
+@media (max-width: 720px) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    height: auto;
+    padding: 0.5rem 1rem;
+  }
+
+  .brand {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav {
+    flex-basis: 100%;
+    order: 1;
+    overflow-x: auto;
+  }
+
+  .nav-link {
+    white-space: nowrap;
+  }
+
+  .account-name {
+    max-width: 120px;
+  }
+}
 </style>
