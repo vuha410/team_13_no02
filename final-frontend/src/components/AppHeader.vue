@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { auth, logout } from '@/services/auth'
 import { getApiBaseUrl } from '@/services/api'
 import { MENU, PROFILE_ITEM } from '@/config/menu'
+import AppIcon from '@/components/AppIcon.vue'
 
 const router = useRouter()
 const open = ref(false)
@@ -66,7 +67,10 @@ onBeforeUnmount(() => {
 <template>
   <header class="header">
     <div class="header-inner">
-      <RouterLink class="brand" :to="isAdmin ? '/admin' : '/user'">Quản lý giảng đường</RouterLink>
+      <RouterLink class="brand" :to="isAdmin ? '/admin' : '/user'">
+        <span class="brand-logo"><AppIcon name="building" :size="20" /></span>
+        <span class="brand-text">Quản lý giảng đường</span>
+      </RouterLink>
 
       <nav class="nav" aria-label="Menu chính">
         <template v-for="item in menuItems" :key="item.to">
@@ -135,8 +139,20 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .header {
-  background: #ffffff;
-  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid rgba(229, 231, 235, 0.8);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+
+.header::after {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: var(--gradient-brand);
+  content: '';
 }
 
 .header-inner {
@@ -150,10 +166,33 @@ onBeforeUnmount(() => {
 }
 
 .brand {
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 800;
   color: var(--color-text);
   text-decoration: none;
   white-space: nowrap;
+}
+
+.brand-logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--gradient-brand);
+  box-shadow: 0 6px 14px -6px rgba(79, 70, 229, 0.7);
+  color: #ffffff;
+}
+
+.brand-text {
+  background: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .nav {
@@ -163,17 +202,25 @@ onBeforeUnmount(() => {
 }
 
 .nav-link {
-  padding: 0.4rem 0.7rem;
-  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 500;
+  transition: background-color 0.15s, color 0.15s;
   color: var(--color-text);
   text-decoration: none;
   font-size: 0.95rem;
 }
 
-.nav-link:hover,
+.nav-link:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-accent-dark);
+}
+
 .nav-link.router-link-active {
-  background: #eff6ff;
-  color: var(--color-primary-dark);
+  background: var(--gradient-button);
+  box-shadow: 0 6px 14px -8px rgba(79, 70, 229, 0.8);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .nav-link-disabled,
@@ -210,7 +257,8 @@ onBeforeUnmount(() => {
   height: 32px;
   overflow: hidden;
   border-radius: 50%;
-  background: #e5e7eb;
+  background: #e0e7ff;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #c7d2fe;
 }
 
 .avatar img {
@@ -222,7 +270,7 @@ onBeforeUnmount(() => {
 .avatar svg {
   width: 100%;
   height: 100%;
-  fill: #9ca3af;
+  fill: #818cf8;
 }
 
 .account-name {
@@ -283,5 +331,39 @@ onBeforeUnmount(() => {
   background: none;
   color: #9ca3af;
   cursor: not-allowed;
+}
+
+/* Màn hẹp: menu xuống hàng riêng và cuộn ngang, không làm tràn trang (issue #26). */
+@media (max-width: 720px) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    height: auto;
+    padding: 0.5rem 1rem;
+  }
+
+  .brand {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .brand-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav {
+    flex-basis: 100%;
+    order: 1;
+    overflow-x: auto;
+  }
+
+  .nav-link {
+    white-space: nowrap;
+  }
+
+  .account-name {
+    max-width: 120px;
+  }
 }
 </style>
