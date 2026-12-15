@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.example
+
+# Local SMTP credentials
+final-api/app/common/mail.local.php
