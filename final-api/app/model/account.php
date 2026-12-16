@@ -23,6 +23,30 @@ class AccountModel
         return $row === false ? null : $row;
     }
 
+    /**
+     * Activate the account that owns an unexpired token and clear the token.
+     * A single conditional UPDATE, so only one of several parallel requests succeeds.
+     */
+    public function activate(string $token): bool
+    {
+        $statement = $this->db->prepare(
+            "UPDATE users SET status = 1, activation_token = '', token_expired = NULL"
+            . ' WHERE activation_token = :token AND status = 0 AND token_expired >= NOW()'
+        );
+        $statement->execute(['token' => $token]);
+        return $statement->rowCount() === 1;
+    }
+
+    /** True when the token belongs to an account that was not activated in time. */
+    public function isActivationExpired(string $token): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1 FROM users WHERE activation_token = :token AND status = 0 AND token_expired < NOW()'
+        );
+        $statement->execute(['token' => $token]);
+        return $statement->fetch() !== false;
+    }
+
     /** Find an activated admin (actived_flag = 1) by login_id. */
     public function findActiveAdminByLoginId(string $loginId): ?array
     {
