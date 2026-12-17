@@ -35,7 +35,15 @@ export const routes = [
     path: '/user',
     component: MainLayout,
     meta: { role: 'user' },
-    children: [{ path: '', name: 'user-home', component: UserHomeView }],
+    children: [
+      { path: '', name: 'user-home', component: UserHomeView },
+      {
+        path: 'timetable',
+        name: 'user-timetable',
+        component: () => import('@/views/user/TimetableListView.vue'),
+        meta: { loginOnDenied: true },
+      },
+    ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
@@ -45,7 +53,7 @@ export const routes = [
  * role on every request. Wrong role or signed out -> Login (spec No1).
  */
 export function installGuards(router) {
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     await loadSession()
     const role = auth.account?.role ?? null
 
@@ -53,6 +61,7 @@ export function installGuards(router) {
       return role ? homePathFor(role) : { name: 'login' }
     }
     if (to.meta.guestOnly) {
+      if (to.redirectedFrom?.meta.loginOnDenied || (from.meta.loginOnDenied && role !== from.meta.role)) return true
       return role ? homePathFor(role) : true
     }
     const required = to.matched.map((record) => record.meta.role).find(Boolean)
