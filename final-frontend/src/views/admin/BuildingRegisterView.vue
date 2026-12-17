@@ -39,8 +39,12 @@ watch(() => props.id, async (id, previous, onCleanup) => {
     step.value = 'input'
   } catch (err) {
     if (!active) return
-    if (err.status === 404 || err.errors.id) router.replace({ name: 'admin-buildings' })
-    else message.value = err.message
+    if (err.status === 404 || err.errors?.id) {
+      router.replace({ name: 'admin-buildings' })
+      return
+    }
+    step.value = 'load-error'
+    message.value = err.isNetworkError ? 'Không thể kết nối đến máy chủ.' : 'Không thể tải thông tin giảng đường.'
   }
 }, { immediate: true })
 
@@ -58,10 +62,8 @@ async function submit() {
       : await api.post(endpoint, form, { params: { action } })
     if (id !== props.id) return
     if (action === 'confirm') {
-      if (!id) {
-        form.name = form.name.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
-        form.note = form.note.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
-      }
+      form.name = form.name.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
+      form.note = form.note.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '')
       step.value = 'confirm'
     } else {
       message.value = result.message
@@ -93,7 +95,7 @@ async function submit() {
           <p v-if="!id" class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
         </div>
       </div>
-      <RouterLink v-if="!id" :to="{ name: 'admin-buildings' }" class="btn btn-secondary">
+      <RouterLink v-if="!id || step === 'load-error'" :to="{ name: 'admin-buildings' }" class="btn btn-secondary">
         <AppIcon name="list" :size="18" />Danh sách giảng đường
       </RouterLink>
     </header>
@@ -104,7 +106,8 @@ async function submit() {
       <li :aria-current="step === 'done' ? 'step' : undefined">Hoàn tất</li>
     </ol>
 
-    <p v-if="step === 'loading'" role="status">{{ message || 'Đang tải giảng đường…' }}</p>
+    <p v-if="step === 'loading'" role="status">Đang tải giảng đường…</p>
+    <p v-else-if="step === 'load-error'" class="alert alert-error" role="alert">{{ message }}</p>
     <div v-else-if="step === 'done'" class="panel form-panel">
       <h2 class="panel-title">Hoàn tất</h2>
       <p class="alert alert-success" role="status">{{ message }}</p>
@@ -131,7 +134,7 @@ async function submit() {
         </div>
         <div class="form-actions">
           <button class="btn btn-primary" :disabled="pending">Xác nhận</button>
-          <RouterLink v-if="!id" :to="{ name: 'admin-buildings' }" class="btn btn-secondary">Hủy</RouterLink>
+          <RouterLink :to="{ name: 'admin-buildings' }" class="btn btn-secondary">Hủy</RouterLink>
         </div>
       </template>
       <template v-else>

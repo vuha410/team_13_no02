@@ -62,11 +62,11 @@ class BuildingController
 
         if (!is_string($name)) {
             $errors['name'] = 'Hãy nhập tên giảng đường.';
-        } elseif ($id === null && preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $name)) {
+        } elseif (preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $name)) {
             $errors['name'] = 'Tên giảng đường không được chứa ký tự điều khiển hoặc xuống dòng.';
         } else {
-            $name = $id === null ? mb_trim($name) : $name;
-            if (mb_trim($name) === '') {
+            $name = mb_trim($name);
+            if ($name === '') {
                 $errors['name'] = 'Hãy nhập tên giảng đường.';
             } elseif (mb_strlen($name, 'UTF-8') > 100) {
                 $errors['name'] = 'Không nhập quá 100 ký tự.';
@@ -81,10 +81,10 @@ class BuildingController
         }
         if (!is_string($note)) {
             $errors['note'] = 'Ghi chú phải là văn bản.';
-        } elseif ($id === null && preg_match('/(?![\r\n])\p{Cc}/u', $note)) {
+        } elseif (preg_match('/(?![\r\n])\p{Cc}/u', $note)) {
             $errors['note'] = 'Ghi chú không được chứa ký tự điều khiển ngoài xuống dòng.';
         } else {
-            $note = $id === null ? mb_trim($note) : $note;
+            $note = mb_trim($note);
             if (mb_strlen($note, 'UTF-8') > 500) {
                 $errors['note'] = 'Không nhập quá 500 ký tự.';
             }
