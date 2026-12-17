@@ -35,7 +35,14 @@ export const routes = [
     path: '/user',
     component: MainLayout,
     meta: { role: 'user' },
-    children: [{ path: '', name: 'user-home', component: UserHomeView }],
+    children: [
+      { path: '', name: 'user-home', component: UserHomeView },
+      {
+        path: 'timetable/register',
+        name: 'user-timetable-register',
+        component: () => import('@/views/user/TimetableRegisterView.vue'),
+      },
+    ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
@@ -53,6 +60,10 @@ export function installGuards(router) {
       return role ? homePathFor(role) : { name: 'login' }
     }
     if (to.meta.guestOnly) {
+      // No16 explicitly sends a signed-in admin to Login.
+      if (to.redirectedFrom?.name === 'user-timetable-register' && role === 'admin') {
+        return true
+      }
       return role ? homePathFor(role) : true
     }
     const required = to.matched.map((record) => record.meta.role).find(Boolean)
