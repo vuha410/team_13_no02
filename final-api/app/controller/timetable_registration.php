@@ -11,51 +11,49 @@ class TimetableRegistrationController
     {
     }
 
-    private function invalid(string $field, string $message): never
+    private function number(mixed $value, int $min, int $max): ?int
     {
-        throw new ApiException(422, $message, [$field => $message]);
-    }
-
-    private function number(mixed $value, string $field, int $min, int $max, string $message): int
-    {
-        if ((!is_int($value) && !is_string($value)) ||
-            filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]) === false) {
-            $this->invalid($field, $message);
+        if (!is_int($value) && !is_string($value)) {
+            return null;
         }
-        return (int) $value;
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => $min, 'max_range' => $max]]);
+        return $number === false ? null : $number;
     }
 
-    private function subjectId(mixed $value): int
+    private function subject(?int $id): array
     {
-        return $this->number($value, 'subject_id', 1, PHP_INT_MAX, 'Hãy chọn môn học.');
+        $subject = $id === null ? null : ($this->model->subjects($id)[0] ?? null);
+        if ($subject === null) {
+            throw new ApiException(422, 'Hãy chọn môn học.', ['subject_id' => 'Hãy chọn môn học.']);
+        }
+        return $subject;
     }
 
-    private function subject(int $id): array
+    private function criteria(array $input, array &$errors): array
     {
-        return $this->model->subjects($id)[0] ?? $this->invalid('subject_id', 'Hãy chọn môn học.');
-    }
-
-    private function criteria(array $input): array
-    {
-        $id = $this->subjectId($input['subject_id'] ?? null);
-        $count = $input['student_count'] ?? '';
-        $data = [
-            'subject_id' => $id,
-            'student_count' => $this->number($count, 'student_count', 1, 500,
-                $count === '' ? 'Hãy nhập sĩ số.' : 'Sĩ số phải là số nguyên từ 1 đến 500.'),
-            'week_day' => $this->number($input['week_day'] ?? null, 'week_day', 2, 7, 'Hãy chọn thứ.'),
-            'start_lesson' => $this->number($input['start_lesson'] ?? null, 'start_lesson', 1, 10, 'Hãy chọn tiết bắt đầu.'),
-            'end_lesson' => $this->number($input['end_lesson'] ?? null, 'end_lesson', 1, 10, 'Hãy chọn tiết kết thúc.'),
-            'building_id' => null,
+        $data = ['building_id' => null];
+        $fields = [
+            'subject_id' => [1, PHP_INT_MAX, 'Hãy chọn môn học.'],
+            'student_count' => [1, 500, ($input['student_count'] ?? '') === ''
+                ? 'Hãy nhập sĩ số.' : 'Sĩ số phải là số nguyên từ 1 đến 500.'],
+            'week_day' => [2, 7, 'Hãy chọn thứ.'],
+            'start_lesson' => [1, 10, 'Hãy chọn tiết bắt đầu.'],
+            'end_lesson' => [1, 10, 'Hãy chọn tiết kết thúc.'],
         ];
-        if ($data['end_lesson'] < $data['start_lesson']) {
-            $this->invalid('end_lesson', 'Tiết kết thúc phải lớn hơn hoặc bằng tiết bắt đầu.');
+        foreach ($fields as $key => [$min, $max, $message]) {
+            $data[$key] = $this->number($input[$key] ?? null, $min, $max);
+            if ($data[$key] === null) {
+                $errors[$key] = $message;
+            }
         }
-        $building = $input['building_id'] ?? '';
-        if ($building !== '') {
-            $id = $this->number($building, 'building_id', 1, PHP_INT_MAX, 'Hãy chọn giảng đường hợp lệ.');
-            if (!in_array($id, array_column($this->catalog->buildings(), 'id'), true)) {
-                $this->invalid('building_id', 'Hãy chọn giảng đường hợp lệ.');
+        if ($data['start_lesson'] !== null && $data['end_lesson'] !== null
+            && $data['end_lesson'] < $data['start_lesson']) {
+            $errors['end_lesson'] = 'Tiết kết thúc phải lớn hơn hoặc bằng tiết bắt đầu.';
+        }
+        if (($input['building_id'] ?? '') !== '') {
+            $id = $this->number($input['building_id'], 1, PHP_INT_MAX);
+            if ($id === null || !in_array($id, array_column($this->catalog->buildings(), 'id'), true)) {
+                $errors['building_id'] = 'Hãy chọn giảng đường hợp lệ.';
             }
             $data['building_id'] = $id;
         }
@@ -76,12 +74,19 @@ class TimetableRegistrationController
             ]);
         }
         if ($action === 'subject') {
-            $subject = $this->subject($this->subjectId($query['id'] ?? null));
+            $subject = $this->subject($this->number($query['id'] ?? null, 1, PHP_INT_MAX));
             $subject['device_codes'] = $this->model->subjectDevices($subject['id']);
             json_response(true, 'Đã tải thông tin môn học.', $subject);
         }
         if ($action === 'rooms') {
-            $criteria = $this->criteria($query);
+            $errors = [];
+            $criteria = $this->criteria($query, $errors);
+            if ($errors) {
+                if ($criteria['subject_id'] !== null && !$this->model->subjects($criteria['subject_id'])) {
+                    $errors['subject_id'] = 'Hãy chọn môn học.';
+                }
+                throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
+            }
             json_response(true, 'Đã tìm phòng phù hợp.', $this->model->rooms($criteria, $this->subject($criteria['subject_id'])));
         }
         throw new ApiException(422, 'Thao tác không hợp lệ.');
@@ -93,18 +98,26 @@ class TimetableRegistrationController
         if (!in_array($action, ['confirm', 'register'], true)) {
             throw new ApiException(422, 'Thao tác không hợp lệ.');
         }
-        $data = $this->criteria($input);
-        $name = is_string($input['class_name'] ?? null) ? trim($input['class_name']) : '';
+        $errors = [];
+        $data = $this->criteria($input, $errors);
+        $rawName = $input['class_name'] ?? '';
+        $name = is_string($rawName) ? mb_trim($rawName) : '';
         if ($name === '') {
-            $this->invalid('class_name', 'Hãy nhập tên lớp môn học.');
-        }
-        if (mb_strlen($name, 'UTF-8') > 30) {
-            $this->invalid('class_name', 'Không nhập quá 30 ký tự.');
+            $errors['class_name'] = 'Hãy nhập tên lớp môn học.';
+        } elseif (preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $rawName)) {
+            $errors['class_name'] = 'Tên lớp môn học không được chứa ký tự điều khiển.';
+        } elseif (mb_strlen($name, 'UTF-8') > 30) {
+            $errors['class_name'] = 'Không nhập quá 30 ký tự.';
         }
         $data['class_name'] = $name;
-        $data['classroom_id'] = $this->number(
-            $input['classroom_id'] ?? null, 'classroom_id', 1, PHP_INT_MAX, 'Hãy tìm và chọn phòng học.'
-        );
+        $data['classroom_id'] = $this->number($input['classroom_id'] ?? null, 1, PHP_INT_MAX);
+        if ($data['classroom_id'] === null) {
+            $errors['classroom_id'] = 'Hãy tìm và chọn phòng học.';
+        }
+        if ($errors) {
+            $this->model->collectSubjectErrors($data, $errors);
+            throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
+        }
         if ($action === 'confirm') {
             json_response(true, 'Thông tin đăng ký hợp lệ.', $this->model->confirm($data));
         }

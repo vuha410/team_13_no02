@@ -181,3 +181,42 @@ Ví dụ phản hồi thành công và lỗi trùng tên
 ```
 
 Các lỗi khác gồm 400 khi thiếu hoặc sai `action`, JSON hỏng hoặc không phải object, 401 khi chưa đăng nhập, 403 khi không có quyền hoặc Origin không được phép, 413 khi body vượt 1 MiB và 415 khi thiếu hoặc sai Content-Type.
+
+## No15 · Tìm kiếm và xóa lớp
+
+Đặt hai biến môi trường cho tiến trình PHP trước khi khởi động máy chủ. Ví dụ trong PowerShell, chạy các lệnh sau trong cùng cửa sổ dùng để khởi động PHP.
+
+```powershell
+$env:CURRENT_SCHOOL_YEAR_CODE = '2026'
+$env:CURRENT_SEMESTER_CODE = 'HK1'
+```
+
+Khi chưa đặt biến, PHP dùng mã năm học `2026` và mã kỳ học `HK1` tương ứng. Mỗi mã phải có trong danh mục `school_years` hoặc `semesters` tương ứng. Nếu mã rỗng hoặc không tồn tại, yêu cầu lấy danh mục trả 500. Giáo vụ vẫn có thể chọn năm và kỳ khác khi tìm kiếm.
+
+Các yêu cầu dưới đây dùng phiên giáo vụ đang hoạt động. Khách hoặc tài khoản không đủ quyền nhận 403.
+
+| Phương thức | Đường dẫn | Kết quả |
+|---|---|---|
+| GET | `/app/controller/timetable.php?action=catalog` | Trả về `current` (gồm `school_year_code`, `semester_code`), `school_years`, `semesters`, `buildings`, `classrooms` và `subjects`. |
+| GET | `/app/controller/timetable.php?school_year_code=2026&semester_code=HK1` | Tìm lớp theo năm và kỳ bắt buộc. Có thể lọc thêm bằng `building_id`, `classroom_id`, `subject_id`. Thiếu hoặc sai mã năm/kỳ trả 422. |
+| DELETE | `/app/controller/timetable.php?id=123` | Xóa một lớp theo ID trong `timetables`. Nếu lớp không tồn tại, API trả 404. |
+
+## No16 · Đăng ký thời khóa biểu
+
+Dùng `/app/controller/timetable_registration.php` với phiên giáo vụ đang hoạt động. Truyền `action` trên URL. GET nhận tham số truy vấn, POST nhận dữ liệu JSON.
+
+| Phương thức | action | Đầu vào và kết quả |
+|---|---|---|
+| GET | `options` (mặc định) | Trả danh sách môn (`id`, `label`), giảng đường và thiết bị. |
+| GET | `subject` | `id` là ID môn. Trả thông tin môn, số lớp đã xếp và `device_codes`. |
+| GET | `rooms` | Nhận tiêu chí tìm phòng bên dưới. Trả các phòng phù hợp theo số chỗ rồi số phòng, hoặc mảng rỗng. |
+| POST | `confirm` | Nhận tiêu chí cùng `class_name` và `classroom_id`. Kiểm tra và trả thông tin phòng, chưa ghi lịch. |
+| POST | `register` | Cùng dữ liệu như confirm. Khóa môn rồi phòng, kiểm tra lại trước khi ghi. Trả 201 và `data.id` khi thành công. |
+
+Tiêu chí gồm `subject_id`, `student_count` (1–500), `week_day` (2–7), `start_lesson` và `end_lesson` (1–10, tiết cuối không trước tiết đầu). Có thể thêm `building_id`. Ví dụ tìm phòng cho môn có ID 1:
+
+```http
+GET /app/controller/timetable_registration.php?action=rooms&subject_id=1&student_count=30&week_day=2&start_lesson=1&end_lesson=3
+```
+
+Tên lớp tối đa 30 ký tự sau khi bỏ khoảng trắng hai đầu, không chứa ký tự điều khiển và không trùng trong cùng môn. API trả 403 khi thiếu quyền, 405 khi sai phương thức và 422 khi action hoặc dữ liệu không hợp lệ. Đọc `errors` theo tên trường. Nếu phòng đã bị chiếm, tìm lại phòng trước khi gửi lại.

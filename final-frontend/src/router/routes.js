@@ -27,6 +27,14 @@ export const routes = [
       { path: '', name: 'admin-home', component: AdminHomeView },
       { path: 'buildings', name: 'admin-buildings', component: () => import('@/views/admin/BuildingListView.vue') },
       { path: 'buildings/register', name: 'admin-buildings-register', component: () => import('@/views/admin/BuildingRegisterView.vue') },
+      {
+        path: 'buildings/edit/:id?',
+        name: 'admin-buildings-edit',
+        component: () => import('@/views/admin/BuildingRegisterView.vue'),
+        props: true,
+        meta: { loginOnDenied: true },
+        beforeEnter: (to) => to.params.id ? true : { name: 'admin-buildings' },
+      },
       { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') },
       { path: 'classrooms/register', name: 'admin-classrooms-register', component: () => import('@/views/admin/ClassroomRegisterView.vue') },
     ],
@@ -41,6 +49,13 @@ export const routes = [
         path: 'timetable/register',
         name: 'user-timetable-register',
         component: () => import('@/views/user/TimetableRegisterView.vue'),
+        meta: { loginOnDenied: true },
+      },
+      {
+        path: 'timetable',
+        name: 'user-timetable',
+        component: () => import('@/views/user/TimetableListView.vue'),
+        meta: { loginOnDenied: true },
       },
     ],
   },
@@ -52,7 +67,7 @@ export const routes = [
  * role on every request. Wrong role or signed out -> Login (spec No1).
  */
 export function installGuards(router) {
-  router.beforeEach(async (to) => {
+  router.beforeEach(async (to, from) => {
     await loadSession()
     const role = auth.account?.role ?? null
 
@@ -60,10 +75,7 @@ export function installGuards(router) {
       return role ? homePathFor(role) : { name: 'login' }
     }
     if (to.meta.guestOnly) {
-      // No16 explicitly sends a signed-in admin to Login.
-      if (to.redirectedFrom?.name === 'user-timetable-register' && role === 'admin') {
-        return true
-      }
+      if (to.redirectedFrom?.meta.loginOnDenied || (from.meta.loginOnDenied && role !== from.meta.role)) return true
       return role ? homePathFor(role) : true
     }
     const required = to.matched.map((record) => record.meta.role).find(Boolean)

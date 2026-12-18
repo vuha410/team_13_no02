@@ -88,32 +88,48 @@ class TimetableRegistrationModel
         return array_values($rooms);
     }
 
-    private function validateRegistration(array $input): array
+    public function collectSubjectErrors(array $input, array &$errors): ?array
     {
+        if ($input['subject_id'] === null) {
+            return null;
+        }
         $subject = $this->subjects($input['subject_id'])[0] ?? null;
         if ($subject === null) {
-            throw new ApiException(422, 'Hãy chọn môn học.', ['subject_id' => 'Hãy chọn môn học.']);
+            $errors['subject_id'] = 'Hãy chọn môn học.';
+            return null;
         }
-        $room = $this->rooms($input, $subject, $input['classroom_id'])[0] ?? null;
-        if ($room === null) {
-            $number = $this->query('SELECT room_no FROM classrooms WHERE id = ?', [$input['classroom_id']])->fetchColumn();
-            $message = $number === false ? 'Hãy tìm và chọn phòng học.'
-                : "Phòng $number vừa được xếp cho lớp khác, hãy tìm lại.";
-            throw new ApiException(422, $message, ['classroom_id' => $message]);
+        if (isset($errors['class_name'], $errors['student_count'])) {
+            return $subject;
         }
-
         $totals = $this->query(
             'SELECT COALESCE(SUM(student_count), 0) AS enrolled, COUNT(CASE WHEN class_name = ? THEN 1 END) AS duplicate
              FROM timetables WHERE subject_id = ?',
-            [$input['class_name'], $subject['id']]
+            [isset($errors['class_name']) ? null : $input['class_name'], $subject['id']]
         )->fetch();
-        if ($totals['duplicate'] > 0) {
-            throw new ApiException(422, 'Tên lớp môn học đã tồn tại trong môn học này.',
-                ['class_name' => 'Tên lớp môn học đã tồn tại trong môn học này.']);
+        if (!isset($errors['class_name']) && $totals['duplicate'] > 0) {
+            $errors['class_name'] = 'Tên lớp môn học đã tồn tại trong môn học này.';
         }
-        if ($totals['enrolled'] + $input['student_count'] > $subject['student_count']) {
-            $message = "Tổng sĩ số các lớp vượt số sinh viên của môn ({$subject['student_count']}).";
-            throw new ApiException(422, $message, ['student_count' => $message]);
+        if (!isset($errors['student_count']) && $totals['enrolled'] + $input['student_count'] > $subject['student_count']) {
+            $errors['student_count'] = "Tổng sĩ số các lớp vượt số sinh viên của môn ({$subject['student_count']}).";
+        }
+        return $subject;
+    }
+
+    private function validateRegistration(array $input): array
+    {
+        $errors = [];
+        $subject = $this->collectSubjectErrors($input, $errors);
+        $room = null;
+        if ($subject !== null) {
+            $room = $this->rooms($input, $subject, $input['classroom_id'])[0] ?? null;
+            if ($room === null) {
+                $number = $this->query('SELECT room_no FROM classrooms WHERE id = ?', [$input['classroom_id']])->fetchColumn();
+                $errors['classroom_id'] = $number === false ? 'Hãy tìm và chọn phòng học.'
+                    : "Phòng $number vừa được xếp cho lớp khác, hãy tìm lại.";
+            }
+        }
+        if ($errors) {
+            throw new ApiException(422, reset($errors), $errors);
         }
         return $room;
     }
