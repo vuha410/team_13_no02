@@ -133,7 +133,25 @@ function parse_classroom_search_query(array $query): array
 }
 
 /**
- * Validate and normalize POST body fields for classroom registration.
+ * Parse and validate a required positive classroom ID.
+ */
+function require_classroom_id(mixed $rawId): int
+{
+    $id = parse_optional_positive_int(
+        $rawId,
+        'id',
+        'ID phòng học phải là số nguyên dương.'
+    );
+    if ($id === null) {
+        throw new ApiException(422, 'Thiếu ID phòng học.', [
+            'id' => 'Vui lòng cung cấp ID phòng học.',
+        ]);
+    }
+    return $id;
+}
+
+/**
+ * Validate and normalize JSON body fields for classroom registration or update.
  *
  * @return array{
  *     room_no: string,
@@ -143,7 +161,7 @@ function parse_classroom_search_query(array $query): array
  *     device_codes: string[]
  * }
  */
-function parse_classroom_registration_input(array $input): array
+function parse_classroom_registration_input(array $input, ?int $excludeClassroomId = null): array
 {
     $errors = [];
 
@@ -160,7 +178,7 @@ function parse_classroom_registration_input(array $input): array
             $errors['room_no'] = 'Không nhập quá 20 ký tự.';
         } elseif (!preg_match('/^[A-Za-z0-9-]+$/', $roomNo)) {
             $errors['room_no'] = 'Số phòng chỉ gồm chữ, số và dấu gạch ngang.';
-        } elseif (classroom_room_no_exists($roomNo)) {
+        } elseif (classroom_room_no_exists($roomNo, $excludeClassroomId)) {
             $errors['room_no'] = 'Số phòng đã tồn tại.';
         }
     }
@@ -295,10 +313,19 @@ function parse_classroom_registration_input(array $input): array
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'POST', 'DELETE']);
+    $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
     require_admin();
 
     if ($method === 'GET') {
+        if (array_key_exists('id', $_GET)) {
+            $id = require_classroom_id($_GET['id']);
+            $classroom = find_classroom_by_id($id);
+            if ($classroom === null) {
+                throw new ApiException(404, 'Không tìm thấy phòng học.');
+            }
+            json_response(true, 'Đã tải thông tin phòng học.', $classroom);
+        }
+
         $parsed = parse_classroom_search_query($_GET);
         $result = search_classrooms($parsed['filters'], $parsed['page'], $parsed['per_page']);
         json_response(true, 'Classrooms loaded.', $result);
@@ -325,23 +352,40 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         json_response(true, 'Bạn đã đăng ký thành công phòng học.', $created, 201);
     }
 
+    if ($method === 'PUT') {
+        $id = require_classroom_id($_GET['id'] ?? null);
+        if (find_classroom_by_id($id) === null) {
+            throw new ApiException(404, 'Không tìm thấy phòng học.');
+        }
+
+        $action = $_GET['action'] ?? null;
+        if (!in_array($action, ['confirm', 'update'], true)) {
+            throw new ApiException(400, 'Thao tác không hợp lệ.');
+        }
+
+        $validated = parse_classroom_registration_input(read_json_body(), $id);
+        if ($action === 'confirm') {
+            json_response(true, 'Dữ liệu hợp lệ.');
+        }
+
+        $updated = update_classroom(
+            $id,
+            $validated['room_no'],
+            $validated['building_id'],
+            $validated['seats'],
+            $validated['available_flag'],
+            $validated['device_codes']
+        );
+        json_response(true, 'Bạn đã cập nhật thành công phòng học.', $updated);
+    }
+
     $rawId = $_GET['id'] ?? null;
     if ($rawId === null) {
         $body = read_json_body();
         $rawId = $body['id'] ?? null;
     }
 
-    $id = parse_optional_positive_int(
-        $rawId,
-        'id',
-        'ID phòng học phải là số nguyên dương.'
-    );
-    if ($id === null) {
-        throw new ApiException(422, 'Thiếu ID phòng học.', [
-            'id' => 'Vui lòng cung cấp ID phòng học.',
-        ]);
-    }
-
+    $id = require_classroom_id($rawId);
     delete_classroom($id);
     json_response(true, 'Xóa phòng học thành công.', null);
 }
