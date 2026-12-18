@@ -238,6 +238,7 @@ onMounted(() => load())
 .schedule :is(td, th) { border: 1px solid var(--color-border); padding: 6px; }
 .schedule th { text-align: center; }
 .schedule td { vertical-align: top; min-width: 100px; }
+.schedule td:has(> article) { background: var(--color-primary-soft); }
 .schedule article {
   min-width: 145px;
   padding: 9px;
