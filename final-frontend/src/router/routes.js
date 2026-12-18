@@ -27,6 +27,13 @@ export const routes = [
       { path: '', name: 'admin-home', component: AdminHomeView },
       { path: 'buildings', name: 'admin-buildings', component: () => import('@/views/admin/BuildingListView.vue') },
       { path: 'buildings/register', name: 'admin-buildings-register', component: () => import('@/views/admin/BuildingRegisterView.vue') },
+      {
+        path: 'buildings/edit/:id?',
+        name: 'admin-buildings-edit',
+        component: () => import('@/views/admin/BuildingRegisterView.vue'),
+        props: true,
+        beforeEnter: (to) => to.params.id ? true : { name: 'admin-buildings' },
+      },
       { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') },
       { path: 'classrooms/register', name: 'admin-classrooms-register', component: () => import('@/views/admin/ClassroomRegisterView.vue') },
     ],
@@ -53,6 +60,7 @@ export function installGuards(router) {
       return role ? homePathFor(role) : { name: 'login' }
     }
     if (to.meta.guestOnly) {
+      if (to.redirectedFrom?.name === 'admin-buildings-edit' && role === 'user') return true
       return role ? homePathFor(role) : true
     }
     const required = to.matched.map((record) => record.meta.role).find(Boolean)
