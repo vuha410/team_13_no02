@@ -13,7 +13,11 @@ const message = ref('')
 async function activate() {
   status.value = 'loading'
   try {
-    const result = await api.post('/app/controller/activation.php', { token: route.query.token })
+    const result = await api.post(
+      '/app/controller/activation.php',
+      { token: route.query.token },
+      { skipUnauthorizedHandler: true },
+    )
     status.value = 'success'
     message.value = result.message
   } catch (err) {

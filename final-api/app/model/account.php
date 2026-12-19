@@ -31,7 +31,7 @@ class AccountModel
     {
         $statement = $this->db->prepare(
             "UPDATE users SET status = 1, activation_token = '', token_expired = NULL"
-            . ' WHERE activation_token = :token AND status = 0 AND token_expired >= NOW()'
+            . ' WHERE BINARY activation_token = :token AND status = 0 AND token_expired >= NOW()'
         );
         $statement->execute(['token' => $token]);
         return $statement->rowCount() === 1;
@@ -41,7 +41,7 @@ class AccountModel
     public function isActivationExpired(string $token): bool
     {
         $statement = $this->db->prepare(
-            'SELECT 1 FROM users WHERE activation_token = :token AND status = 0 AND token_expired < NOW()'
+            'SELECT 1 FROM users WHERE BINARY activation_token = :token AND status = 0 AND token_expired < NOW()'
         );
         $statement->execute(['token' => $token]);
         return $statement->fetch() !== false;
