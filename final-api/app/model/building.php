@@ -46,13 +46,28 @@ class BuildingModel
         ];
     }
 
-    public function duplicates(string $code, string $name): array
+    public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT code, name, floors, note FROM buildings WHERE id = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public function update(int $id, string $code, string $name, int $floors, ?string $note): bool
+    {
+        $stmt = $this->db->prepare('UPDATE buildings SET code = ?, name = ?, floors = ?, note = ? WHERE id = ?');
+        $stmt->execute([$code, $name, $floors, $note, $id]);
+        // MySQL also reports zero changed rows for an unchanged building.
+        return $stmt->rowCount() === 1 || $this->find($id) !== null;
+    }
+
+    public function duplicates(string $code, string $name, ?int $id = null): array
     {
         $stmt = $this->db->prepare(
-            'SELECT EXISTS(SELECT 1 FROM buildings WHERE code = ?) AS code,'
-            . ' EXISTS(SELECT 1 FROM buildings WHERE name = ?) AS name'
+            'SELECT EXISTS(SELECT 1 FROM buildings WHERE code = ? AND NOT (id <=> ?)) AS code,'
+            . ' EXISTS(SELECT 1 FROM buildings WHERE name = ? AND NOT (id <=> ?)) AS name'
         );
-        $stmt->execute([$code, $name]);
+        $stmt->execute([$code, $id, $name, $id]);
         return $stmt->fetch();
     }
 
