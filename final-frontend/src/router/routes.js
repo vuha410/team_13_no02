@@ -37,6 +37,14 @@ export const routes = [
       },
       { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') },
       { path: 'classrooms/register', name: 'admin-classrooms-register', component: () => import('@/views/admin/ClassroomRegisterView.vue') },
+      {
+        path: 'classrooms/edit/:id?',
+        name: 'admin-classrooms-edit',
+        component: () => import('@/views/admin/ClassroomRegisterView.vue'),
+        props: true,
+        meta: { loginOnDenied: true },
+        beforeEnter: (to) => (to.params.id ? true : { name: 'admin-classrooms' }),
+      },
     ],
   },
   {

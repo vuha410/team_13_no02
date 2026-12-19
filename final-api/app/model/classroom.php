@@ -185,10 +185,20 @@ function delete_classroom(int $id): void
 }
 
 /**
- * Check whether a room_no already exists in classrooms.
+ * Check whether a room_no already exists in classrooms, optionally excluding one classroom ID.
  */
-function classroom_room_no_exists(string $roomNo): bool
+function classroom_room_no_exists(string $roomNo, ?int $excludeId = null): bool
 {
+    if ($excludeId !== null) {
+        $stmt = db()->prepare(
+            'SELECT 1 FROM classrooms WHERE room_no = :room_no AND id != :exclude_id LIMIT 1'
+        );
+        $stmt->bindValue(':room_no', $roomNo, PDO::PARAM_STR);
+        $stmt->bindValue(':exclude_id', $excludeId, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchColumn() !== false;
+    }
+
     $stmt = db()->prepare('SELECT 1 FROM classrooms WHERE room_no = :room_no LIMIT 1');
     $stmt->execute(['room_no' => $roomNo]);
     return $stmt->fetchColumn() !== false;
@@ -240,6 +250,83 @@ function find_existing_device_codes(array $deviceCodes): array
 }
 
 /**
+ * Fetch a single classroom by ID with building info and ordered device mappings.
+ */
+function find_classroom_by_id(int $id): ?array
+{
+    $pdo = db();
+    $detailStmt = $pdo->prepare(
+        'SELECT c.id, c.room_no, c.building_id, b.code AS building_code, '
+        . 'b.name AS building_name, c.seats, c.available_flag, c.created, c.updated '
+        . 'FROM classrooms c '
+        . 'INNER JOIN buildings b ON b.id = c.building_id '
+        . 'WHERE c.id = :id'
+    );
+    $detailStmt->execute(['id' => $id]);
+    $row = $detailStmt->fetch();
+    if ($row === false) {
+        return null;
+    }
+
+    $deviceStmt = $pdo->prepare(
+        'SELECT d.code, d.name '
+        . 'FROM classroom_devices cd '
+        . 'INNER JOIN devices d ON d.code = cd.device_code '
+        . 'WHERE cd.classroom_id = :classroom_id '
+        . 'ORDER BY d.sort_order ASC, d.id ASC'
+    );
+    $deviceStmt->execute(['classroom_id' => $id]);
+
+    $devices = [];
+    $deviceCodes = [];
+    foreach ($deviceStmt->fetchAll() as $deviceRow) {
+        $code = (string) $deviceRow['code'];
+        $devices[] = [
+            'code' => $code,
+            'name' => (string) $deviceRow['name'],
+        ];
+        $deviceCodes[] = $code;
+    }
+
+    return [
+        'id' => (int) $row['id'],
+        'room_no' => (string) $row['room_no'],
+        'building_id' => (int) $row['building_id'],
+        'building_code' => (string) $row['building_code'],
+        'building_name' => (string) $row['building_name'],
+        'seats' => (int) $row['seats'],
+        'available_flag' => (int) $row['available_flag'],
+        'devices' => $devices,
+        'device_codes' => $deviceCodes,
+        'created' => (string) $row['created'],
+        'updated' => (string) $row['updated'],
+    ];
+}
+
+/**
+ * Insert classroom device links inside an active transaction.
+ *
+ * @param string[] $deviceCodes
+ */
+function insert_classroom_devices(PDO $pdo, int $classroomId, array $deviceCodes): void
+{
+    if ($deviceCodes === []) {
+        return;
+    }
+
+    $insertDeviceStmt = $pdo->prepare(
+        'INSERT INTO classroom_devices (classroom_id, device_code) '
+        . 'VALUES (:classroom_id, :device_code)'
+    );
+    foreach ($deviceCodes as $deviceCode) {
+        $insertDeviceStmt->execute([
+            'classroom_id' => $classroomId,
+            'device_code' => $deviceCode,
+        ]);
+    }
+}
+
+/**
  * Create a classroom and its device mappings inside a single database transaction.
  *
  * @param string[] $deviceCodes
@@ -267,19 +354,7 @@ function create_classroom(
         ]);
 
         $classroomId = (int) $pdo->lastInsertId();
-
-        if ($deviceCodes !== []) {
-            $insertDeviceStmt = $pdo->prepare(
-                'INSERT INTO classroom_devices (classroom_id, device_code) '
-                . 'VALUES (:classroom_id, :device_code)'
-            );
-            foreach ($deviceCodes as $deviceCode) {
-                $insertDeviceStmt->execute([
-                    'classroom_id' => $classroomId,
-                    'device_code' => $deviceCode,
-                ]);
-            }
-        }
+        insert_classroom_devices($pdo, $classroomId, $deviceCodes);
 
         $pdo->commit();
     } catch (Throwable $exception) {
@@ -296,44 +371,69 @@ function create_classroom(
         throw $exception;
     }
 
-    $detailStmt = $pdo->prepare(
-        'SELECT c.id, c.room_no, c.building_id, b.code AS building_code, '
-        . 'b.name AS building_name, c.seats, c.available_flag, c.created, c.updated '
-        . 'FROM classrooms c '
-        . 'INNER JOIN buildings b ON b.id = c.building_id '
-        . 'WHERE c.id = :id'
-    );
-    $detailStmt->execute(['id' => $classroomId]);
-    $row = $detailStmt->fetch();
+    return find_classroom_by_id($classroomId) ?? [];
+}
 
-    $devices = [];
-    if ($deviceCodes !== []) {
-        $deviceStmt = $pdo->prepare(
-            'SELECT d.code, d.name '
-            . 'FROM classroom_devices cd '
-            . 'INNER JOIN devices d ON d.code = cd.device_code '
-            . 'WHERE cd.classroom_id = :classroom_id '
-            . 'ORDER BY d.sort_order ASC, d.id ASC'
-        );
-        $deviceStmt->execute(['classroom_id' => $classroomId]);
-        foreach ($deviceStmt->fetchAll() as $deviceRow) {
-            $devices[] = [
-                'code' => (string) $deviceRow['code'],
-                'name' => (string) $deviceRow['name'],
-            ];
+/**
+ * Update a classroom and replace its device mappings inside a single database transaction.
+ * Preserves existing timetables when available_flag is set to 0.
+ *
+ * @param string[] $deviceCodes
+ */
+function update_classroom(
+    int $id,
+    string $roomNo,
+    int $buildingId,
+    int $seats,
+    int $availableFlag,
+    array $deviceCodes
+): array {
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        $existsStmt = $pdo->prepare('SELECT id FROM classrooms WHERE id = :id');
+        $existsStmt->execute(['id' => $id]);
+        if ($existsStmt->fetch() === false) {
+            throw new ApiException(404, 'Không tìm thấy phòng học.');
         }
+
+        $updateStmt = $pdo->prepare(
+            'UPDATE classrooms '
+            . 'SET room_no = :room_no, building_id = :building_id, seats = :seats, available_flag = :available_flag '
+            . 'WHERE id = :id'
+        );
+        $updateStmt->execute([
+            'room_no' => $roomNo,
+            'building_id' => $buildingId,
+            'seats' => $seats,
+            'available_flag' => $availableFlag,
+            'id' => $id,
+        ]);
+
+        $deleteDevicesStmt = $pdo->prepare('DELETE FROM classroom_devices WHERE classroom_id = :classroom_id');
+        $deleteDevicesStmt->execute(['classroom_id' => $id]);
+
+        insert_classroom_devices($pdo, $id, $deviceCodes);
+
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if ($exception instanceof PDOException && (int) ($exception->errorInfo[1] ?? 0) === 1062) {
+            throw new ApiException(
+                422,
+                'Dữ liệu không hợp lệ.',
+                ['room_no' => 'Số phòng đã tồn tại.']
+            );
+        }
+        throw $exception;
     }
 
-    return [
-        'id' => (int) $row['id'],
-        'room_no' => (string) $row['room_no'],
-        'building_id' => (int) $row['building_id'],
-        'building_code' => (string) $row['building_code'],
-        'building_name' => (string) $row['building_name'],
-        'seats' => (int) $row['seats'],
-        'available_flag' => (int) $row['available_flag'],
-        'devices' => $devices,
-        'created' => (string) $row['created'],
-        'updated' => (string) $row['updated'],
-    ];
+    $updated = find_classroom_by_id($id);
+    if ($updated === null) {
+        throw new ApiException(404, 'Không tìm thấy phòng học.');
+    }
+    return $updated;
 }

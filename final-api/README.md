@@ -69,6 +69,9 @@ Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu s
     - `page`: số trang (`>= 1`, tối đa `100000`, mặc định `1`).
     - `per_page`: `10` hoặc `20` (mặc định `10`).
   - Trả về `data`: `{ items: [...], pagination: { page, per_page, total, total_pages } }`, mỗi phần tử kèm mảng `devices` (`[{ code, name }]`).
+- **Xem chi tiết phòng học (`GET /app/controller/classroom.php?id={id}`)**
+  - `id`: số nguyên dương bắt buộc (`422` nếu sai định dạng hoặc thiếu giá trị).
+  - Trả về `200` kèm bản ghi phòng (`id`, `room_no`, `building_id`, `building_code`, `building_name`, `seats`, `available_flag`, `devices`, `device_codes`, `created`, `updated`), hoặc `404` (`"Không tìm thấy phòng học."`) nếu không tồn tại.
 - **Đăng ký phòng học (`POST /app/controller/classroom.php?action=confirm|register`)**
   - Gửi cookie phiên admin và `Content-Type: application/json`. `action=confirm` kiểm tra hợp lệ & trùng lặp không ghi DB (trả `200`); `action=register` (hoặc không truyền tham số `action`, mặc định là `register`) kiểm tra lại và ghi `classrooms` + `classroom_devices` trong một transaction (trả `201` kèm bản ghi vừa tạo). Truyền tham số rỗng `?action=` sẽ trả `400`.
   - Body JSON:
@@ -77,6 +80,11 @@ Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu s
     - `seats` (bắt buộc): số nguyên từ `1` đến `500`.
     - `available_flag` (tùy chọn, mặc định `1`): boolean hoặc `0`/`1`.
     - `device_codes` (tùy chọn, có thể gửi `[]` hoặc bỏ qua): mảng mã thiết bị hợp lệ tồn tại trong `devices`.
+- **Cập nhật phòng học (`PUT /app/controller/classroom.php?id={id}&action=confirm|update`)**
+  - Gửi cookie phiên admin và `Content-Type: application/json`. Kiểm tra `id` (`422` nếu sai định dạng) và bản ghi tồn tại (`404` `"Không tìm thấy phòng học."`). Thiếu hoặc sai `action` trả `400`.
+  - Body JSON giống đăng ký; kiểm tra trùng `room_no` loại trừ chính phòng đang sửa (`id != :id`).
+  - `action=confirm`: kiểm tra hợp lệ không ghi DB (trả `200` `"Dữ liệu hợp lệ."`).
+  - `action=update`: kiểm tra lại, `UPDATE classrooms` và thay thế liên kết `classroom_devices` trong một transaction (giữ nguyên `timetables` khi `available_flag = 0`), trả `200` (`"Bạn đã cập nhật thành công phòng học."`) kèm dữ liệu phòng sau cập nhật.
 - **Xóa phòng học (`DELETE /app/controller/classroom.php?id={id}` hoặc JSON body `{ "id": ... }`)**
   - Trả về `404` nếu phòng không tồn tại.
   - Trả về `422` nếu phòng đã có bản ghi trong `timetables`.
