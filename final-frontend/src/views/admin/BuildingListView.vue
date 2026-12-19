@@ -152,6 +152,9 @@ onMounted(() => load())
                 <span v-else class="text-muted">—</span>
               </td>
               <td class="col-actions">
+                <RouterLink :to="{ name: 'admin-buildings-edit', params: { id: building.id } }" class="btn btn-secondary btn-sm">
+                  Sửa
+                </RouterLink>
                 <button
                   type="button"
                   class="btn btn-danger-soft btn-sm"
