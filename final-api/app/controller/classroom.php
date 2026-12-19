@@ -258,7 +258,7 @@ function parse_classroom_registration_input(array $input, ?int $excludeClassroom
     $deviceCodes = [];
 
     if ($rawDevices !== null) {
-        if (!is_array($rawDevices) || !array_is_list($rawDevices)) {
+        if (!is_array($rawDevices) || $rawDevices !== array_values($rawDevices)) {
             $errors[$deviceField] = 'Thiết bị không hợp lệ.';
         } else {
             $deduped = [];

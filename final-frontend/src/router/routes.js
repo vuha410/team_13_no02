@@ -42,7 +42,7 @@ export const routes = [
         name: 'admin-classrooms-edit',
         component: () => import('@/views/admin/ClassroomRegisterView.vue'),
         props: true,
-        meta: { role: 'admin' },
+        meta: { loginOnDenied: true },
         beforeEnter: (to) => (to.params.id ? true : { name: 'admin-classrooms' }),
       },
     ],
