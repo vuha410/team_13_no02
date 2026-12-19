@@ -31,9 +31,9 @@ class BuildingController
         json_response(true, 'Đã tải danh sách giảng đường.', $result);
     }
 
-    private function duplicateErrors(string $code, string $name): array
+    private function duplicateErrors(string $code, string $name, ?int $id): array
     {
-        $duplicates = $this->model->duplicates($code, $name);
+        $duplicates = $this->model->duplicates($code, $name, $id);
         $errors = [];
         if ($duplicates['code']) {
             $errors['code'] = 'Mã giảng đường đã tồn tại.';
@@ -44,7 +44,7 @@ class BuildingController
         return $errors;
     }
 
-    private function validateRegistration(array $input): array
+    private function validateBuilding(array $input, ?int $id): array
     {
         $code = $input['code'] ?? '';
         $name = $input['name'] ?? '';
@@ -93,7 +93,8 @@ class BuildingController
         if (!isset($errors['code']) || !isset($errors['name'])) {
             $errors += $this->duplicateErrors(
                 isset($errors['code']) ? '' : $code,
-                isset($errors['name']) ? '' : $name
+                isset($errors['name']) ? '' : $name,
+                $id
             );
         }
         if ($errors) {
@@ -102,23 +103,42 @@ class BuildingController
         return [$code, $name, (int) $floors, $note === '' ? null : $note];
     }
 
-    public function register(mixed $action, array $input): never
+    private function building(int $id): array
     {
-        if (!in_array($action, ['confirm', 'register'], true)) {
+        return $this->model->find($id) ?? throw new ApiException(404, 'Không tìm thấy giảng đường.');
+    }
+
+    public function show(int $id): never
+    {
+        json_response(true, 'Đã tải giảng đường.', $this->building($id));
+    }
+
+    public function save(mixed $action, array $input, ?int $id = null): never
+    {
+        if ($id !== null) {
+            $this->building($id);
+        }
+        if (!in_array($action, ['confirm', $id === null ? 'register' : 'update'], true)) {
             throw new ApiException(400, 'Thao tác không hợp lệ.');
         }
 
-        [$code, $name, $floors, $note] = $this->validateRegistration($input);
+        [$code, $name, $floors, $note] = $this->validateBuilding($input, $id);
         if ($action === 'confirm') {
             json_response(true, 'Dữ liệu hợp lệ.');
         }
 
         try {
+            if ($id !== null) {
+                if (!$this->model->update($id, $code, $name, $floors, $note)) {
+                    throw new ApiException(404, 'Không tìm thấy giảng đường.');
+                }
+                json_response(true, 'Bạn đã cập nhật thành công giảng đường.');
+            }
             $this->model->create($code, $name, $floors, $note);
         } catch (PDOException $exception) {
-            // A concurrent registration can win after the duplicate check.
+            // A concurrent write can win after the duplicate check.
             if (($exception->errorInfo[1] ?? null) === 1062) {
-                $errors = $this->duplicateErrors($code, $name);
+                $errors = $this->duplicateErrors($code, $name, $id);
                 if ($errors) {
                     throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
                 }
@@ -149,15 +169,19 @@ class BuildingController
 
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'POST', 'DELETE']);
+    $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
     require_admin();
 
     $controller = new BuildingController(new BuildingModel(db()));
     if ($method === 'GET') {
+        if (isset($_GET['id'])) {
+            $controller->show(positive_integer($_GET['id'], 'id'));
+        }
         $controller->index($_GET);
     }
-    if ($method === 'POST') {
-        $controller->register($_GET['action'] ?? null, read_json_body());
+    if ($method === 'POST' || $method === 'PUT') {
+        $id = $method === 'PUT' ? positive_integer($_GET['id'] ?? null, 'id') : null;
+        $controller->save($_GET['action'] ?? null, read_json_body(), $id);
     }
     $controller->destroy(positive_integer($_GET['id'] ?? null, 'id'));
 }
