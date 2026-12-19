@@ -37,6 +37,12 @@ export const routes = [
       },
       { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') },
       { path: 'classrooms/register', name: 'admin-classrooms-register', component: () => import('@/views/admin/ClassroomRegisterView.vue') },
+      {
+        path: 'subjects/register',
+        name: 'admin-subjects-register',
+        component: () => import('@/views/admin/SubjectRegisterView.vue'),
+        meta: { role: 'admin', loginOnDenied: true },
+      },
     ],
   },
   {
