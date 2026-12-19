@@ -57,17 +57,7 @@ const registerRoute = computed(() => {
   )
 })
 
-const editRouteRecord = computed(() => {
-  const routes = router.getRoutes()
-  return (
-    routes.find(
-      (route) =>
-        route.name === 'admin-subjects-edit' ||
-        route.path === '/admin/subjects/:id/edit' ||
-        route.path === '/admin/subjects/edit',
-    ) ?? null
-  )
-})
+const hasEditRoute = computed(() => router.hasRoute('admin-subjects-edit'))
 
 const visiblePages = computed(() => {
   const totalPages = Math.max(1, pagination.total_pages)
@@ -84,17 +74,6 @@ const visiblePages = computed(() => {
 function clearFeedback() {
   feedback.type = ''
   feedback.message = ''
-}
-
-function buildEditLocation(subjectId) {
-  const record = editRouteRecord.value
-  if (!record) {
-    return null
-  }
-  if (record.path.includes(':id')) {
-    return { path: record.path.replace(':id', String(subjectId)) }
-  }
-  return { path: record.path, query: { id: subjectId } }
 }
 
 async function loadCatalogs() {
@@ -384,11 +363,11 @@ onMounted(async () => {
       </div>
 
       <div class="table-wrapper">
-        <table class="data-table">
+        <table class="data-table subject-table">
           <thead>
             <tr>
               <th scope="col">STT</th>
-              <th scope="col">Năm học</th>
+              <th scope="col" class="col-year">Năm học</th>
               <th scope="col">Kỳ học</th>
               <th scope="col">Tên môn học</th>
               <th scope="col">Giáo viên phụ trách</th>
@@ -408,7 +387,7 @@ onMounted(async () => {
             </tr>
             <tr v-for="(subject, index) in subjects" v-else :key="subject.id">
               <td>{{ formatRowNumber(index) }}</td>
-              <td>{{ subject.school_year_name }}</td>
+              <td class="col-year">{{ subject.school_year_name }}</td>
               <td>{{ subject.semester_name }}</td>
               <td class="text-strong">{{ subject.name }}</td>
               <td>{{ subject.teacher_name }}</td>
@@ -423,8 +402,8 @@ onMounted(async () => {
               <td class="col-actions">
                 <div class="action-group">
                   <RouterLink
-                    v-if="editRouteRecord"
-                    :to="buildEditLocation(subject.id)"
+                    v-if="hasEditRoute"
+                    :to="{ name: 'admin-subjects-edit', params: { id: subject.id } }"
                     class="btn btn-secondary btn-sm"
                   >
                     Sửa
@@ -510,6 +489,29 @@ onMounted(async () => {
 <style scoped>
 .catalog-warning {
   margin-top: 10px;
+}
+
+.subject-table {
+  font-size: 0.85rem;
+}
+
+.subject-table th,
+.subject-table td {
+  padding: 9px 8px;
+}
+
+.subject-table th {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.subject-table .col-year {
+  white-space: nowrap;
+}
+
+.subject-table .btn-sm {
+  padding: 4px 8px;
+  font-size: 0.8rem;
 }
 
 .action-group {

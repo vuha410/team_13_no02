@@ -82,6 +82,23 @@ Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu s
   - Trả về `422` nếu phòng đã có bản ghi trong `timetables`.
   - Ngược lại xóa dữ liệu liên quan trong `classroom_devices` và xóa phòng trong `classrooms` bên trong transaction.
 
+## Quản lý môn học (`subject.php`)
+
+Endpoint: `/app/controller/subject.php` (chỉ dành cho `admin`, yêu cầu session hợp lệ; chưa đăng nhập trả `401`, vai trò `user` trả `403`, method không hỗ trợ trả `405`).
+
+- **Tìm kiếm & phân trang (`GET /app/controller/subject.php`)**
+  - Query params tùy chọn:
+    - `school_year_code`: mã năm học (`school_years.code`), lọc chính xác (tối đa 10 ký tự).
+    - `semester_code`: mã kỳ học (`semesters.code`), lọc chính xác (tối đa 10 ký tự).
+    - `keyword` (hoặc `q`): tìm gần đúng (`LIKE %...%`) trên `name`, `teacher_name` và `description` (tối đa 100 ký tự).
+    - `page`: số trang (`>= 1`, tối đa `100000`, mặc định `1`; vượt giới hạn hoặc sai định dạng trả `422`).
+    - `per_page`: `10` hoặc `20` (mặc định `10`; giá trị khác trả `422`).
+  - Trả về `data`: `{ items: [...], pagination: { page, per_page, total, total_pages } }`, sắp xếp giảm dần theo `id`. Mỗi phần tử gồm `id`, `name`, `teacher_name`, `credits`, `student_count`, `exam_type`, `exam_type_label`, `description`, `school_year_code`, `school_year_name`, `semester_code`, `semester_name`, `devices` (`[{ code, name }]`), `device_codes`, `device_names`, `created`, `updated`.
+- **Xóa môn học (`DELETE /app/controller/subject.php?id={id}` hoặc JSON body `{ "id": ... }`)**
+  - Trả về `200` (`"Đã xóa môn học thành công."`) khi xóa `subject_devices` và `subjects` thành công trong một transaction.
+  - Trả về `404` (`"Không tìm thấy môn học."`) nếu môn học không tồn tại.
+  - Trả về `422` nếu thiếu/sai `id`, hoặc môn học đã có bản ghi trong `timetables` (`"Môn học đã có lớp trong thời khóa biểu, không thể xóa."`).
+
 ## API đăng nhập (`controller/session.php`)
 
 Endpoint: `/app/controller/session.php`. Gửi JSON (`Content-Type: application/json`) và `credentials: 'include'` để mang cookie `NO2SESSID`.

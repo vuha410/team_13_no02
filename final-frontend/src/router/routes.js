@@ -41,7 +41,7 @@ export const routes = [
         path: 'subjects',
         name: 'admin-subjects',
         component: () => import('@/views/admin/SubjectListView.vue'),
-        meta: { role: 'admin' },
+        meta: { loginOnDenied: true },
       },
     ],
   },
