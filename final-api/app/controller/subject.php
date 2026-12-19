@@ -29,6 +29,18 @@ function parse_subject_int_in_range(mixed $value, int $min, int $max): ?int
 }
 
 /**
+ * Trim leading and trailing Unicode whitespace (including U+00A0) while keeping inner newlines.
+ */
+function subject_mb_trim(string $value): string
+{
+    if (function_exists('mb_trim')) {
+        return mb_trim($value);
+    }
+
+    return preg_replace('/^[\s\p{Z}\x{0085}\x{200B}\x{FEFF}]+|[\s\p{Z}\x{0085}\x{200B}\x{FEFF}]+$/u', '', $value) ?? trim($value);
+}
+
+/**
  * Validate and normalize a required trimmed UTF-8 text field with a max length.
  */
 function parse_subject_required_text(
@@ -44,7 +56,7 @@ function parse_subject_required_text(
         return '';
     }
 
-    $trimmed = trim($rawValue);
+    $trimmed = subject_mb_trim($rawValue);
     if ($trimmed === '') {
         $errors[$field] = $requiredMessage;
         return '';
@@ -80,12 +92,12 @@ function parse_subject_input(array $input, PDO $pdo): array
     // 1. school_year_code: required, must exist in school_years
     $rawSchoolYear = $input['school_year_code'] ?? null;
     $schoolYearCode = '';
-    if ($rawSchoolYear === null || (is_string($rawSchoolYear) && trim($rawSchoolYear) === '')) {
+    if ($rawSchoolYear === null || (is_string($rawSchoolYear) && subject_mb_trim($rawSchoolYear) === '')) {
         $errors['school_year_code'] = 'Hãy chọn năm học.';
     } elseif (!is_string($rawSchoolYear) || !mb_check_encoding($rawSchoolYear, 'UTF-8')) {
         $errors['school_year_code'] = 'Năm học không hợp lệ.';
     } else {
-        $schoolYearCode = trim($rawSchoolYear);
+        $schoolYearCode = subject_mb_trim($rawSchoolYear);
         if (mb_strlen($schoolYearCode, 'UTF-8') > 10 || !subject_school_year_exists($pdo, $schoolYearCode)) {
             $errors['school_year_code'] = 'Năm học không hợp lệ.';
         }
@@ -94,12 +106,12 @@ function parse_subject_input(array $input, PDO $pdo): array
     // 2. semester_code: required, must exist in semesters
     $rawSemester = $input['semester_code'] ?? null;
     $semesterCode = '';
-    if ($rawSemester === null || (is_string($rawSemester) && trim($rawSemester) === '')) {
+    if ($rawSemester === null || (is_string($rawSemester) && subject_mb_trim($rawSemester) === '')) {
         $errors['semester_code'] = 'Hãy chọn kỳ học.';
     } elseif (!is_string($rawSemester) || !mb_check_encoding($rawSemester, 'UTF-8')) {
         $errors['semester_code'] = 'Kỳ học không hợp lệ.';
     } else {
-        $semesterCode = trim($rawSemester);
+        $semesterCode = subject_mb_trim($rawSemester);
         if (mb_strlen($semesterCode, 'UTF-8') > 10 || !subject_semester_exists($pdo, $semesterCode)) {
             $errors['semester_code'] = 'Kỳ học không hợp lệ.';
         }
@@ -190,7 +202,7 @@ function parse_subject_input(array $input, PDO $pdo): array
                     $invalidItem = true;
                     break;
                 }
-                $trimmedCode = trim($item);
+                $trimmedCode = subject_mb_trim($item);
                 if ($trimmedCode === '' || mb_strlen($trimmedCode, 'UTF-8') > 10) {
                     $invalidItem = true;
                     break;
