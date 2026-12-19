@@ -19,7 +19,11 @@ async function submit() {
   success.value = ''
 
   try {
-    const result = await api.post('/app/controller/password_reset.php', { email: email.value })
+    const result = await api.post(
+      '/app/controller/password_reset.php',
+      { email: email.value },
+      { skipUnauthorizedHandler: true },
+    )
     success.value = result.message
   } catch (err) {
     if (err instanceof ApiError && !err.isNetworkError) {
