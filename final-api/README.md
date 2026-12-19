@@ -74,8 +74,8 @@ File: `final-api/app/common/mail.php`. Gửi thư văn bản thuần UTF-8 qua S
 |---|---|
 | `host`, `port` | Máy chủ SMTP, ví dụ `smtp.gmail.com` và `587` |
 | `encryption` | `tls` (STARTTLS, cổng 587), `ssl` (cổng 465) hoặc `none` (chỉ cho máy chủ thử cục bộ, không được kèm `username`) |
-| `username`, `password` | Tài khoản SMTP. Để trống `username` nếu máy chủ không cần đăng nhập |
-| `from_address`, `from_name` | Địa chỉ và tên người gửi. Với Gmail, `from_address` nên trùng `username` |
+| `username`, `password` | Tài khoản SMTP. Để trống `username` nếu máy chủ không cần đăng nhập. `password` được dùng nguyên văn, không bỏ khoảng trắng hai đầu |
+| `from_address`, `from_name` | Địa chỉ và tên người gửi. Với Gmail, `from_address` nên trùng `username`. Để `from_name` trống thì thư chỉ ghi địa chỉ |
 
 Có thể đặt bằng biến môi trường `MAIL_HOST`, `MAIL_PORT`, `MAIL_PASSWORD`...; biến môi trường được ưu tiên hơn file. Không để mật khẩu trong `final-api/.env`: `php -S` sẽ trả nguyên nội dung file đó cho trình duyệt.
 

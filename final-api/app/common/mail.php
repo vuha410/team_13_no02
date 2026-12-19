@@ -48,7 +48,9 @@ function mail_config(): array
     }
     foreach ($config as $key => $default) {
         $environment = getenv('MAIL_' . strtoupper($key));
-        $config[$key] = trim((string) ($environment !== false ? $environment : ($local[$key] ?? $default)));
+        $value = (string) ($environment !== false ? $environment : ($local[$key] ?? $default));
+        // The password is used exactly as written: a space may be part of it.
+        $config[$key] = $key === 'password' ? $value : trim($value);
     }
 
     if ($config['host'] === '') {
@@ -84,7 +86,7 @@ function mail_message(array $config, string $to, string $subject, #[\SensitivePa
     $headers = [
         'Date: ' . date(DATE_RFC2822),
         'Message-ID: <' . bin2hex(random_bytes(16)) . '@' . $domain . '>',
-        'From: ' . mail_encode_header($config['from_name']) . "\r\n <" . $config['from_address'] . '>',
+        'From: ' . mail_from_header($config['from_name'], $config['from_address']),
         'To: <' . $to . '>',
         'Subject: ' . mail_encode_header($subject),
         'MIME-Version: 1.0',
@@ -93,6 +95,12 @@ function mail_message(array $config, string $to, string $subject, #[\SensitivePa
     ];
     $body = preg_replace('/\r\n|\r|\n/', "\r\n", $body);
     return implode("\r\n", $headers) . "\r\n\r\n" . chunk_split(base64_encode($body));
+}
+
+/** The From value: "name <address>", or only "<address>" when from_name is empty. */
+function mail_from_header(string $name, string $address): string
+{
+    return $name === '' ? "<$address>" : mail_encode_header($name) . "\r\n <$address>";
 }
 
 /** Encode header text as RFC 2047 words. 36 bytes keep each line, with its field name, under 76 characters. */
@@ -155,25 +163,52 @@ function smtp_deliver(#[\SensitiveParameter] array $config, string $to, #[\Sensi
 
 function smtp_command($socket, string $step, #[\SensitiveParameter] string $line, int $expected): void
 {
-    $data = $line . "\r\n";
-    if (@fwrite($socket, $data) !== strlen($data)) {
-        throw new MailException("$step: the connection was lost.");
-    }
+    smtp_write($socket, $step, $line . "\r\n");
     smtp_expect($socket, $step, $expected);
+}
+
+/** Write all of $data. Over TLS one fwrite() may send only part of a long message. */
+function smtp_write($socket, string $step, #[\SensitiveParameter] string $data): void
+{
+    for ($sent = 0, $length = strlen($data); $sent < $length; $sent += $written) {
+        $written = @fwrite($socket, substr($data, $sent));
+        // 0 means the write timed out (stream_set_timeout), false that the socket is closed.
+        if ($written === false || $written === 0) {
+            throw new MailException("$step: the connection was lost.");
+        }
+    }
 }
 
 /** Read one reply, which may span several lines ("250-..." and then "250 ..."). */
 function smtp_expect($socket, string $step, int $expected): void
 {
     do {
-        $line = @fgets($socket, 1024);
-        if ($line === false) {
-            throw new MailException("$step: no reply from the SMTP server.");
-        }
+        $line = smtp_read_line($socket, $step);
     } while (isset($line[3]) && $line[3] === '-');
 
     $code = (int) substr($line, 0, 3);
     if ($code !== $expected) {
         throw new MailException("$step: the SMTP server replied $code instead of $expected.");
     }
+}
+
+/**
+ * Read one whole reply line, even one longer than a single fgets() buffer, so a
+ * long line is never split and its tail mistaken for the next reply code.
+ * RFC 5321 limits a reply line to 512 bytes; 64 KB only guards against a broken server.
+ */
+function smtp_read_line($socket, string $step): string
+{
+    $line = '';
+    do {
+        $chunk = @fgets($socket, 4096);
+        if ($chunk === false) {
+            throw new MailException("$step: no reply from the SMTP server.");
+        }
+        $line .= $chunk;
+        if (strlen($line) > 65536) {
+            throw new MailException("$step: the SMTP server sent a reply line that is too long.");
+        }
+    } while (!str_ends_with($line, "\n"));
+    return $line;
 }
