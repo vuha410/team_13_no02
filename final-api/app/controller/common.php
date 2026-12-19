@@ -95,3 +95,17 @@ function validate_login(array $input): array
     }
     return ['login_id' => $loginId, 'password' => $password];
 }
+
+/** Validate the forgotten password form (No1) and return the trimmed email. */
+function validate_reset_email(array $input): string
+{
+    $email = $input['email'] ?? '';
+    $email = is_string($email) ? trim($email) : $email;
+    if ($email === '') {
+        throw new ApiException(422, 'Dữ liệu không hợp lệ.', ['email' => 'Hãy nhập email.']);
+    }
+    if (!is_string($email) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        throw new ApiException(422, 'Dữ liệu không hợp lệ.', ['email' => 'Email không đúng định dạng.']);
+    }
+    return $email;
+}

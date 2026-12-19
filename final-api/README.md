@@ -107,6 +107,19 @@ Thứ tự kiểm tra: tìm `users` theo email trước (`password_verify`, rồ
 
 Lưu ý cho Vue: 401 và 403 do `api.js` coi là lỗi xác thực và có thể kích hoạt handler chuyển về Login. Với chính form đăng nhập, gọi `POST` kèm `skipUnauthorizedHandler: true` để hiển thị thông báo tại chỗ.
 
+## API quên mật khẩu (`controller/password_reset.php`)
+
+`POST /app/controller/password_reset.php`, body `{"email": "..."}`. Không cần đăng nhập, nhưng vẫn gửi `credentials: 'include'` vì giới hạn số lần gửi tính theo phiên. API chỉ ghi nhận yêu cầu, **không gửi email**; admin cấp mật khẩu mới ở màn hình quản lý người dùng (No11).
+
+| HTTP | Khi nào | Thông báo |
+|---|---|---|
+| 200 | Email đúng định dạng, kể cả khi không có tài khoản, chưa kích hoạt hoặc bị khóa | "Đã ghi nhận yêu cầu. Nếu email đã đăng ký, mật khẩu mới sẽ được gửi tới email sau khi quản trị viên xác nhận." |
+| 422 | Thiếu hoặc sai email, lỗi ở `errors.email` | "Hãy nhập email." hoặc "Email không đúng định dạng." |
+| 429 | Cùng phiên đã gửi 5 yêu cầu trong 10 phút gần nhất | "Vui lòng thử lại sau." |
+
+- Chỉ user `status = 1` được đặt `reset_requested = 1` và `reset_requested_at = NOW()`. Gửi lại chỉ đổi thời điểm.
+- Giới hạn tính mọi email đúng định dạng, không phân biệt có tài khoản hay không. Lần bị lỗi 422 hoặc 429 không được tính.
+
 ## API danh mục dùng chung
 
 Gọi `GET /app/controller/catalog.php?type=<danh-muc>` với cookie phiên `NO2SESSID`. Khi Vue gọi qua Fetch, dùng `credentials: 'include'`. Admin và giáo vụ đang hoạt động đều được đọc cả bốn danh mục.
