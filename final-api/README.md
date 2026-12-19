@@ -56,6 +56,62 @@ $admin = require_admin();          // 401/403 được api_init() đổi thành 
 json_response(true, 'Loaded.', $model->list());
 ```
 
+## Gửi email dùng chung (`mail.php`)
+
+File: `final-api/app/common/mail.php`. Gửi thư văn bản thuần UTF-8 qua SMTP, không cần cài thêm thư viện. PHP cần có extension `openssl` và `mbstring`.
+
+### Cấu hình trên máy của bạn
+
+1. Chép `app/common/mail.local.example.php` thành `app/common/mail.local.php`. File này đã nằm trong `.gitignore`, **không commit và không gửi mật khẩu vào PR hay nhóm chat**.
+2. Điền tài khoản SMTP. Với Gmail: bật xác minh 2 bước, tạo App Password tại <https://myaccount.google.com/apppasswords> rồi điền vào `password` (bỏ khoảng trắng). Không dùng mật khẩu đăng nhập Gmail.
+3. Gửi thử cả hai mẫu thư, chạy trong `final-api/`:
+
+   ```bash
+   php tools/send_test_mail.php dia-chi-cua-ban@gmail.com
+   ```
+
+| Khóa | Ý nghĩa |
+|---|---|
+| `host`, `port` | Máy chủ SMTP, ví dụ `smtp.gmail.com` và `587` |
+| `encryption` | `tls` (STARTTLS, cổng 587), `ssl` (cổng 465) hoặc `none` (chỉ cho máy chủ thử cục bộ, không được kèm `username`) |
+| `username`, `password` | Tài khoản SMTP. Để trống `username` nếu máy chủ không cần đăng nhập. `password` được dùng nguyên văn, không bỏ khoảng trắng hai đầu |
+| `from_address`, `from_name` | Địa chỉ và tên người gửi. Với Gmail, `from_address` nên trùng `username`. Để `from_name` trống thì thư chỉ ghi địa chỉ |
+
+Có thể đặt bằng biến môi trường `MAIL_HOST`, `MAIL_PORT`, `MAIL_PASSWORD`...; biến môi trường được ưu tiên hơn file. Không để mật khẩu trong `final-api/.env`: `php -S` sẽ trả nguyên nội dung file đó cho trình duyệt.
+
+### Cách dùng
+
+```php
+require_once __DIR__ . '/../common/mail.php';
+require_once __DIR__ . '/../common/mail_templates.php';
+
+[$subject, $body] = new_password_mail($user['name'], $newPassword);
+if (!send_mail($user['email'], $subject, $body)) {
+    $connection->rollBack();
+    throw new ApiException(500, 'Không gửi được email, vui lòng thử lại.');
+}
+$connection->commit();
+```
+
+| Hàm | Kết quả |
+|---|---|
+| `send_mail($to, $subject, $body)` | `true` khi máy chủ SMTP đã nhận thư, `false` khi lỗi. Không ném lỗi gửi ra ngoài; bên gọi tự hoàn tác và chọn thông báo |
+| `new_password_mail($name, $password)` | `[tiêu đề, nội dung]` theo mẫu No11 |
+| `activation_mail($name, $link)` | `[tiêu đề, nội dung]` theo mẫu No12 |
+
+`true` chỉ có nghĩa là máy chủ đã nhận thư, thư vẫn có thể vào mục spam hoặc bị trả lại sau. Nếu máy chủ không trả lời, mỗi bước chờ tối đa 15 giây.
+
+### Khi gửi lỗi
+
+Lý do nằm trong log của PHP, bắt đầu bằng `[mail]`, gồm bước lỗi và mã SMTP. Log không chứa người nhận, nội dung thư hay mật khẩu.
+
+| Log | Thường do |
+|---|---|
+| `Configuration: ...` | Thiếu hoặc sai `mail.local.php` |
+| `Connect: ...` | Sai `host`/`port`, hoặc mạng chặn cổng SMTP |
+| `STARTTLS: ...` | PHP không kiểm tra được chứng chỉ. Trên Windows, đặt `openssl.cafile` trong `php.ini` trỏ tới file CA |
+| `AUTH password: ... 535` | Sai tài khoản hoặc App Password |
+
 ## Quản lý phòng học (`classroom.php`)
 
 Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu session hợp lệ).
