@@ -59,6 +59,7 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/admin/classrooms/register` | `admin` | `views/admin/ClassroomRegisterView.vue` (đăng ký phòng học mới) |
 | `/admin/classrooms/edit/:id?` | `admin` | `views/admin/ClassroomRegisterView.vue` (sửa thông tin phòng học theo `id`; thiếu `id` chuyển về `/admin/classrooms`) |
 | `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
+| `/activate?token=...` | Mọi người | `views/auth/ActivateView.vue` (mở từ email kích hoạt, gọi API một lần khi mở trang) |
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
 
 - **Trạng thái đăng nhập:** `src/services/auth.js` (`auth.account`, `loadSession()`, `login()`, `logout()`). Server là nguồn đúng: phiên được hỏi lại bằng `GET session.php` khi mở trang. `account.role` là `admin` hoặc `user`; `account.login_at` có dạng `Y-m-d H:i`.

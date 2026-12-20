@@ -61,6 +61,8 @@ export const routes = [
       },
     ],
   },
+  // Opened from the activation email, whoever is signed in.
+  { path: '/activate', name: 'activate', component: () => import('@/views/auth/ActivateView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

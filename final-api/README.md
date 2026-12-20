@@ -144,6 +144,25 @@ Hàm `format_subject_label()` trong `final-api/app/common/subject_label.php` nh�
 
 API trả HTTP 401 nếu thiếu phiên hợp lệ hoặc giáo vụ đã bị khóa, 422 nếu phiên hợp lệ nhưng thiếu hoặc sai `type`, và 405 cho POST. API đăng nhập thuộc Issue #6. API danh sách môn và việc dùng nhãn ghép trong No15–No17 thuộc T4.
 
+## API kích hoạt tài khoản (`controller/activation.php`)
+
+`POST /app/controller/activation.php`, body `{"token": "..."}`. Không cần đăng nhập. Chỉ nhận `POST`, để bộ quét thư tự mở liên kết bằng `GET` không làm mất token.
+
+| HTTP | Khi nào | Thông báo |
+|---|---|---|
+| 200 | Token đúng, user `status = 0` và `token_expired >= NOW()` | "Kích hoạt tài khoản thành công. Bạn có thể đăng nhập." |
+| 404 | Thiếu token, sai token hoặc token đã dùng | "Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng." |
+| 410 | Token đúng nhưng `token_expired < NOW()`. DB giữ nguyên | "Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại." |
+
+Kích hoạt thành công sẽ đặt `status = 1`, `activation_token = ''` và `token_expired = NULL`.
+
+Quy ước cho luồng đăng ký (No12):
+
+- Token là `bin2hex(random_bytes(32))`, tức 64 ký tự hex chữ thường.
+- Ghi hạn bằng giờ của MySQL: `token_expired = NOW() + INTERVAL 24 HOUR`. Không dùng `date()` của PHP, vì múi giờ của PHP và MySQL có thể khác nhau.
+- Liên kết trong email trỏ tới trang Vue: `http://localhost:5173/activate?token={token}`.
+- Đặt tên route đăng ký là `register`; trang kích hoạt sẽ tự hiện link "Đăng ký" khi liên kết hết hạn.
+
 ## API tìm kiếm giảng đường (No2)
 
 Chỉ admin được gọi `/app/controller/building.php`; dùng cookie phiên như ở mục Xác thực và phân quyền. Chưa đăng nhập nhận 401, giáo vụ nhận 403.
