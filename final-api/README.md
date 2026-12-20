@@ -69,6 +69,9 @@ Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu s
     - `page`: số trang (`>= 1`, tối đa `100000`, mặc định `1`).
     - `per_page`: `10` hoặc `20` (mặc định `10`).
   - Trả về `data`: `{ items: [...], pagination: { page, per_page, total, total_pages } }`, mỗi phần tử kèm mảng `devices` (`[{ code, name }]`).
+- **Xem chi tiết phòng học (`GET /app/controller/classroom.php?id={id}`)**
+  - `id`: số nguyên dương bắt buộc (`422` nếu sai định dạng hoặc thiếu giá trị).
+  - Trả về `200` kèm bản ghi phòng (`id`, `room_no`, `building_id`, `building_code`, `building_name`, `seats`, `available_flag`, `devices`, `device_codes`, `created`, `updated`), hoặc `404` (`"Không tìm thấy phòng học."`) nếu không tồn tại.
 - **Đăng ký phòng học (`POST /app/controller/classroom.php?action=confirm|register`)**
   - Gửi cookie phiên admin và `Content-Type: application/json`. `action=confirm` kiểm tra hợp lệ & trùng lặp không ghi DB (trả `200`); `action=register` (hoặc không truyền tham số `action`, mặc định là `register`) kiểm tra lại và ghi `classrooms` + `classroom_devices` trong một transaction (trả `201` kèm bản ghi vừa tạo). Truyền tham số rỗng `?action=` sẽ trả `400`.
   - Body JSON:
@@ -77,6 +80,11 @@ Endpoint: `/app/controller/classroom.php` (chỉ dành cho `admin`, yêu cầu s
     - `seats` (bắt buộc): số nguyên từ `1` đến `500`.
     - `available_flag` (tùy chọn, mặc định `1`): boolean hoặc `0`/`1`.
     - `device_codes` (tùy chọn, có thể gửi `[]` hoặc bỏ qua): mảng mã thiết bị hợp lệ tồn tại trong `devices`.
+- **Cập nhật phòng học (`PUT /app/controller/classroom.php?id={id}&action=confirm|update`)**
+  - Gửi cookie phiên admin và `Content-Type: application/json`. Kiểm tra `id` (`422` nếu sai định dạng) và bản ghi tồn tại (`404` `"Không tìm thấy phòng học."`). Thiếu hoặc sai `action` trả `400`.
+  - Body JSON giống đăng ký; kiểm tra trùng `room_no` loại trừ chính phòng đang sửa (`id != :id`).
+  - `action=confirm`: kiểm tra hợp lệ không ghi DB (trả `200` `"Dữ liệu hợp lệ."`).
+  - `action=update`: kiểm tra lại, `UPDATE classrooms` và thay thế liên kết `classroom_devices` trong một transaction (giữ nguyên `timetables` khi `available_flag = 0`), trả `200` (`"Bạn đã cập nhật thành công phòng học."`) kèm dữ liệu phòng sau cập nhật.
 - **Xóa phòng học (`DELETE /app/controller/classroom.php?id={id}` hoặc JSON body `{ "id": ... }`)**
   - Trả về `404` nếu phòng không tồn tại.
   - Trả về `422` nếu phòng đã có bản ghi trong `timetables`.
@@ -135,6 +143,25 @@ Form phòng học hiển thị `name` và gửi `id` vào `classrooms.building_i
 Hàm `format_subject_label()` trong `final-api/app/common/subject_label.php` nhận tên môn, tên kỳ và tên năm học đã tra từ DB, ví dụ `Lập trình Web (Kỳ 1, 2026-2027)`. Các màn hình liên kết dùng nhãn ghép. Màn hình quản lý môn hiển thị riêng các trường.
 
 API trả HTTP 401 nếu thiếu phiên hợp lệ hoặc giáo vụ đã bị khóa, 422 nếu phiên hợp lệ nhưng thiếu hoặc sai `type`, và 405 cho POST. API đăng nhập thuộc Issue #6. API danh sách môn và việc dùng nhãn ghép trong No15–No17 thuộc T4.
+
+## API kích hoạt tài khoản (`controller/activation.php`)
+
+`POST /app/controller/activation.php`, body `{"token": "..."}`. Không cần đăng nhập. Chỉ nhận `POST`, để bộ quét thư tự mở liên kết bằng `GET` không làm mất token.
+
+| HTTP | Khi nào | Thông báo |
+|---|---|---|
+| 200 | Token đúng, user `status = 0` và `token_expired >= NOW()` | "Kích hoạt tài khoản thành công. Bạn có thể đăng nhập." |
+| 404 | Thiếu token, sai token hoặc token đã dùng | "Liên kết kích hoạt không hợp lệ hoặc đã được sử dụng." |
+| 410 | Token đúng nhưng `token_expired < NOW()`. DB giữ nguyên | "Liên kết kích hoạt đã hết hạn. Vui lòng đăng ký lại." |
+
+Kích hoạt thành công sẽ đặt `status = 1`, `activation_token = ''` và `token_expired = NULL`.
+
+Quy ước cho luồng đăng ký (No12):
+
+- Token là `bin2hex(random_bytes(32))`, tức 64 ký tự hex chữ thường.
+- Ghi hạn bằng giờ của MySQL: `token_expired = NOW() + INTERVAL 24 HOUR`. Không dùng `date()` của PHP, vì múi giờ của PHP và MySQL có thể khác nhau.
+- Liên kết trong email trỏ tới trang Vue: `http://localhost:5173/activate?token={token}`.
+- Đặt tên route đăng ký là `register`; trang kích hoạt sẽ tự hiện link "Đăng ký" khi liên kết hết hạn.
 
 ## API tìm kiếm giảng đường (No2)
 
