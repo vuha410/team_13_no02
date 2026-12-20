@@ -1,7 +1,18 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import api, { ApiError } from '@/services/api'
 import AppIcon from '@/components/AppIcon.vue'
+
+const props = defineProps({
+  id: {
+    type: [String, Number],
+    default: null,
+  },
+})
+
+const router = useRouter()
+const isEditMode = computed(() => Boolean(props.id))
 
 const buildings = ref([])
 const devices = ref([])
@@ -73,37 +84,6 @@ function buildPayload() {
   }
 }
 
-async function submit() {
-  if (pending.value) return
-
-  const action = step.value === 'input' ? 'confirm' : 'register'
-  pending.value = true
-  errors.value = {}
-  message.value = ''
-
-  try {
-    const result = await api.post('/app/controller/classroom.php', buildPayload(), {
-      params: { action },
-    })
-    if (action === 'confirm') {
-      form.room_no = String(form.room_no ?? '').trim()
-      step.value = 'confirm'
-    } else {
-      message.value = result.message || 'Bạn đã đăng ký thành công phòng học.'
-      step.value = 'done'
-    }
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 422) {
-      errors.value = err.errors || {}
-      step.value = 'input'
-    } else {
-      message.value = err.message || 'Đã xảy ra lỗi khi đăng ký phòng học.'
-    }
-  } finally {
-    pending.value = false
-  }
-}
-
 function resetForm() {
   form.room_no = ''
   form.building_id = ''
@@ -113,6 +93,108 @@ function resetForm() {
   errors.value = {}
   message.value = ''
   step.value = 'input'
+}
+
+watch(
+  () => props.id,
+  async (newId, _oldId, onCleanup) => {
+    let active = true
+    onCleanup(() => {
+      active = false
+    })
+
+    errors.value = {}
+    message.value = ''
+    pending.value = false
+
+    if (!newId) {
+      resetForm()
+      return
+    }
+
+    const trimmedId = String(newId).trim()
+    if (!/^\d+$/.test(trimmedId) || Number(trimmedId) < 1) {
+      router.replace({ name: 'admin-classrooms' })
+      return
+    }
+
+    step.value = 'loading'
+    try {
+      const res = await api.get('/app/controller/classroom.php', { id: trimmedId })
+      if (!active) return
+      const data = res.data || {}
+      form.room_no = data.room_no ?? ''
+      form.building_id = data.building_id != null ? String(data.building_id) : ''
+      form.seats = data.seats != null ? String(data.seats) : ''
+      form.available_flag = Number(data.available_flag) === 1
+      form.device_codes = Array.isArray(data.device_codes)
+        ? [...data.device_codes]
+        : Array.isArray(data.devices)
+          ? data.devices.map((device) => device.code)
+          : []
+      step.value = 'input'
+    } catch (err) {
+      if (!active) return
+      if (err instanceof ApiError && err.isAuthError) {
+        return
+      }
+      if (err instanceof ApiError && (err.status === 404 || err.status === 422)) {
+        router.replace({ name: 'admin-classrooms' })
+        return
+      }
+      step.value = 'load-error'
+      message.value = err.message || 'Không thể tải thông tin phòng học.'
+    }
+  },
+  { immediate: true }
+)
+
+async function submit() {
+  if (pending.value) return
+
+  const currentId = props.id
+  const editing = Boolean(currentId)
+  const action = step.value === 'input' ? 'confirm' : editing ? 'update' : 'register'
+  pending.value = true
+  errors.value = {}
+  message.value = ''
+
+  try {
+    const result = editing
+      ? await api.put('/app/controller/classroom.php', buildPayload(), {
+          params: { id: currentId, action },
+        })
+      : await api.post('/app/controller/classroom.php', buildPayload(), {
+          params: { action },
+        })
+    if (currentId !== props.id) return
+
+    if (action === 'confirm') {
+      form.room_no = String(form.room_no ?? '').trim()
+      step.value = 'confirm'
+    } else {
+      message.value =
+        result.message ||
+        (editing ? 'Bạn đã cập nhật thành công phòng học.' : 'Bạn đã đăng ký thành công phòng học.')
+      step.value = 'done'
+    }
+  } catch (err) {
+    if (currentId !== props.id) return
+    if (editing && err instanceof ApiError && err.status === 404) {
+      router.replace({ name: 'admin-classrooms' })
+    } else if (err instanceof ApiError && err.status === 422) {
+      errors.value = err.errors || {}
+      step.value = 'input'
+    } else {
+      message.value =
+        err.message ||
+        (editing ? 'Đã xảy ra lỗi khi cập nhật phòng học.' : 'Đã xảy ra lỗi khi đăng ký phòng học.')
+    }
+  } finally {
+    if (currentId === props.id) {
+      pending.value = false
+    }
+  }
 }
 
 onMounted(() => {
@@ -126,8 +208,14 @@ onMounted(() => {
       <div class="page-heading">
         <span class="page-icon"><AppIcon name="classroom" :size="26" /></span>
         <div>
-          <h1 id="classroom-registration-title">Đăng ký phòng học</h1>
-          <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
+          <h1 id="classroom-registration-title">{{ isEditMode ? 'Sửa phòng học' : 'Đăng ký phòng học' }}</h1>
+          <p class="page-subtitle">
+            {{
+              isEditMode
+                ? 'Cập nhật thông tin, kiểm tra lại rồi xác nhận lưu thay đổi.'
+                : 'Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.'
+            }}
+          </p>
         </div>
       </div>
       <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-secondary">
@@ -135,20 +223,28 @@ onMounted(() => {
       </RouterLink>
     </header>
 
-    <ol class="steps" aria-label="Các bước đăng ký">
-      <li :class="{ 'is-done': step !== 'input' }" :aria-current="step === 'input' ? 'step' : undefined">Nhập thông tin</li>
+    <ol class="steps" :aria-label="isEditMode ? 'Các bước sửa phòng học' : 'Các bước đăng ký'">
+      <li :class="{ 'is-done': step !== 'input' && step !== 'loading' && step !== 'load-error' }" :aria-current="step === 'input' ? 'step' : undefined">Nhập thông tin</li>
       <li :class="{ 'is-done': step === 'done' }" :aria-current="step === 'confirm' ? 'step' : undefined">Xác nhận</li>
       <li :aria-current="step === 'done' ? 'step' : undefined">Hoàn tất</li>
     </ol>
 
     <p v-if="catalogError" class="alert alert-error" role="alert">{{ catalogError }}</p>
 
-    <div v-if="step === 'done'" class="panel form-panel">
+    <div v-if="step === 'loading'" class="panel form-panel">
+      <p role="status">Đang tải thông tin phòng học...</p>
+    </div>
+
+    <div v-else-if="step === 'load-error'" class="panel form-panel">
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    </div>
+
+    <div v-else-if="step === 'done'" class="panel form-panel">
       <h2 class="panel-title">Hoàn tất</h2>
       <p class="alert alert-success" role="status">{{ message }}</p>
       <div class="form-actions">
         <RouterLink :to="{ name: 'admin-classrooms' }" class="btn btn-primary">Danh sách phòng học</RouterLink>
-        <button type="button" class="btn btn-secondary" @click="resetForm">Đăng ký phòng học khác</button>
+        <button v-if="!isEditMode" type="button" class="btn btn-secondary" @click="resetForm">Đăng ký phòng học khác</button>
         <RouterLink :to="{ name: 'admin-home' }" class="btn btn-secondary">Trở về trang chủ</RouterLink>
       </div>
     </div>
@@ -284,7 +380,7 @@ onMounted(() => {
         </dl>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" :disabled="pending" @click="step = 'input'; message = ''">Sửa lại</button>
-          <button class="btn btn-primary" :disabled="pending">Đăng ký</button>
+          <button class="btn btn-primary" :disabled="pending">{{ isEditMode ? 'Cập nhật' : 'Đăng ký' }}</button>
         </div>
       </template>
     </form>

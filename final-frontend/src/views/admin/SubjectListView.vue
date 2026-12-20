@@ -497,7 +497,7 @@ onMounted(async () => {
 
 .subject-table th,
 .subject-table td {
-  padding: 9px 8px;
+  padding: 8px 6px;
 }
 
 .subject-table th {
@@ -510,7 +510,7 @@ onMounted(async () => {
 }
 
 .subject-table .btn-sm {
-  padding: 4px 8px;
+  padding: 4px 7px;
   font-size: 0.8rem;
 }
 
@@ -518,7 +518,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 4px;
 }
 
 .modal-backdrop {

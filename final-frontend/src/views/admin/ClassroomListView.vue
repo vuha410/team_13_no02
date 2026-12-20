@@ -392,6 +392,12 @@ onMounted(async () => {
                 </span>
               </td>
               <td class="col-actions">
+                <RouterLink
+                  :to="{ name: 'admin-classrooms-edit', params: { id: room.id } }"
+                  class="btn btn-secondary btn-sm"
+                >
+                  Sửa
+                </RouterLink>
                 <button
                   type="button"
                   class="btn btn-danger-soft btn-sm"
@@ -460,7 +466,11 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-/* Giao diện chung nằm trong src/assets/main.css (issue #26); ở đây chỉ giữ hộp thoại xác nhận xóa. */
+/* Giao diện chung nằm trong src/assets/main.css (issue #26); ở đây chỉ giữ khoảng cách nút thao tác và hộp thoại xác nhận xóa. */
+.col-actions .btn + .btn {
+  margin-left: 6px;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

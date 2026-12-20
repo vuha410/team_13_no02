@@ -38,6 +38,14 @@ export const routes = [
       { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') },
       { path: 'classrooms/register', name: 'admin-classrooms-register', component: () => import('@/views/admin/ClassroomRegisterView.vue') },
       {
+        path: 'classrooms/edit/:id?',
+        name: 'admin-classrooms-edit',
+        component: () => import('@/views/admin/ClassroomRegisterView.vue'),
+        props: true,
+        meta: { loginOnDenied: true },
+        beforeEnter: (to) => (to.params.id ? true : { name: 'admin-classrooms' }),
+      },
+      {
         path: 'subjects',
         name: 'admin-subjects',
         component: () => import('@/views/admin/SubjectListView.vue'),
@@ -59,6 +67,8 @@ export const routes = [
       },
     ],
   },
+  // Opened from the activation email, whoever is signed in.
+  { path: '/activate', name: 'activate', component: () => import('@/views/auth/ActivateView.vue') },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
