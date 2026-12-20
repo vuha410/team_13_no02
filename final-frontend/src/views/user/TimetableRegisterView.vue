@@ -40,8 +40,9 @@ for (const key of Object.keys(form)) {
   watch(() => form[key], () => {
     invalidateRooms()
     delete fieldErrors.value[key]
-    delete fieldErrors.value.classroom_id
-    if (key === 'start_lesson') delete fieldErrors.value.end_lesson
+    if (key === 'start_lesson' && form.end_lesson && form.end_lesson >= form.start_lesson) {
+      delete fieldErrors.value.end_lesson
+    }
     error.value = ''
   }, { flush: 'sync' })
 }
