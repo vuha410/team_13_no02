@@ -108,7 +108,7 @@ onMounted(() => load())
         <span class="page-icon"><AppIcon name="calendar" :size="26" /></span>
         <h1>Thời khóa biểu</h1>
       </div>
-      <button class="btn btn-primary" disabled>Thêm mới</button>
+      <RouterLink class="btn btn-primary" :to="{ name: 'user-timetable-register' }">Thêm mới</RouterLink>
     </header>
     <form v-if="catalog" class="panel filters" @submit.prevent="load()">
       <label class="form-field">Năm học

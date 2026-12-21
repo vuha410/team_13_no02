@@ -62,6 +62,12 @@ export const routes = [
     children: [
       { path: '', name: 'user-home', component: UserHomeView },
       {
+        path: 'timetable/register',
+        name: 'user-timetable-register',
+        component: () => import('@/views/user/TimetableRegisterView.vue'),
+        meta: { loginOnDenied: true },
+      },
+      {
         path: 'timetable',
         name: 'user-timetable',
         component: () => import('@/views/user/TimetableListView.vue'),
