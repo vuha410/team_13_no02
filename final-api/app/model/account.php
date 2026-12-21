@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Account lookups for login. The model only queries the database; it does not
+// Account queries for login and forgotten passwords. The model only queries the database; it does not
 // read $_GET/$_POST, touch the session or output JSON.
 class AccountModel
 {
@@ -63,5 +63,17 @@ class AccountModel
     {
         $statement = $this->db->prepare('UPDATE users SET last_login = :at WHERE id = :id');
         $statement->execute(['at' => $loggedInAt, 'id' => $userId]);
+    }
+
+    /**
+     * Flag an active user for a password reset by an admin. A repeated request only
+     * moves the time. Unknown, inactive and locked accounts are left unchanged.
+     */
+    public function requestPasswordReset(string $email): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE users SET reset_requested = 1, reset_requested_at = NOW() WHERE email = :email AND status = 1'
+        );
+        $statement->execute(['email' => $email]);
     }
 }

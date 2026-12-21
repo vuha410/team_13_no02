@@ -2,6 +2,7 @@ import { auth, homePathFor, loadSession } from '@/services/auth'
 
 const MainLayout = () => import('@/layouts/MainLayout.vue')
 const LoginView = () => import('@/views/auth/LoginView.vue')
+const ForgotPasswordView = () => import('@/views/auth/ForgotPasswordView.vue')
 const AdminHomeView = () => import('@/views/admin/AdminHomeView.vue')
 const UserHomeView = () => import('@/views/user/UserHomeView.vue')
 
@@ -19,6 +20,7 @@ const Empty = { render: () => null }
 export const routes = [
   { path: '/', name: 'root', component: Empty },
   { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
+  { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView, meta: { guestOnly: true } },
   {
     path: '/admin',
     component: MainLayout,

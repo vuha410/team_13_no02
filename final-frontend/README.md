@@ -54,6 +54,7 @@ VITE_API_BASE_URL=http://localhost/final-api
 | Route | Quyền | Màn hình |
 |---|---|---|
 | `/login` | Chưa đăng nhập | `views/auth/LoginView.vue` (một màn hình đăng nhập chung cho admin và giáo vụ) |
+| `/forgot-password` | Chưa đăng nhập | `views/auth/ForgotPasswordView.vue` (gửi yêu cầu cấp lại mật khẩu) |
 | `/admin` | `admin` | `views/admin/AdminHomeView.vue` |
 | `/admin/classrooms` | `admin` | `views/admin/ClassroomListView.vue` (tìm kiếm, lọc, phân trang và xóa phòng học) |
 | `/admin/classrooms/register` | `admin` | `views/admin/ClassroomRegisterView.vue` (đăng ký phòng học mới) |
@@ -63,7 +64,7 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
 
 - **Trạng thái đăng nhập:** `src/services/auth.js` (`auth.account`, `loadSession()`, `login()`, `logout()`). Server là nguồn đúng: phiên được hỏi lại bằng `GET session.php` khi mở trang. `account.role` là `admin` hoặc `user`; `account.login_at` có dạng `Y-m-d H:i`.
-- **Guard** (`src/router/routes.js`): chưa đăng nhập hoặc sai vai trò thì về `/login`; đã đăng nhập mà vào `/login` thì về trang chủ của mình. Guard chỉ cải thiện điều hướng, quyền thật vẫn do PHP kiểm tra ở từng API.
+- **Guard** (`src/router/routes.js`): chưa đăng nhập hoặc sai vai trò thì về `/login`; đã đăng nhập mà vào `/login` hoặc `/forgot-password` thì về trang chủ của mình. Guard chỉ cải thiện điều hướng, quyền thật vẫn do PHP kiểm tra ở từng API.
 - **401/403 từ API khác** được xử lý ở `src/main.js` bằng `setUnauthorizedHandler`: 401 thì xóa phiên và về `/login`; 403 thì về trang chủ của vai trò hiện tại. Form đăng nhập và kiểm tra phiên dùng `skipUnauthorizedHandler: true` để hiện lỗi tại chỗ.
 - **Layout dùng chung:** `src/layouts/MainLayout.vue` gồm `src/components/AppHeader.vue` (avatar, tên, giờ đăng nhập, menu con `My Profile` / `Logout`, menu chính theo vai trò). Admin không có avatar nên luôn dùng icon mặc định; giáo vụ dùng `{VITE_API_BASE_URL}/web/avatar/{users.avatar}`, rỗng hoặc lỗi ảnh thì dùng icon mặc định.
 
