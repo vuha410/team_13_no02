@@ -74,6 +74,13 @@ export const routes = [
         meta: { loginOnDenied: true },
       },
       {
+        path: 'timetable/edit/:id',
+        name: 'user-timetable-edit',
+        component: () => import('@/views/user/TimetableEditView.vue'),
+        props: true,
+        meta: { loginOnDenied: true },
+      },
+      {
         path: 'timetable',
         name: 'user-timetable',
         component: () => import('@/views/user/TimetableListView.vue'),

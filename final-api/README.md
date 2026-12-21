@@ -333,3 +333,16 @@ GET /app/controller/timetable_registration.php?action=rooms&subject_id=1&student
 ```
 
 Tên lớp tối đa 30 ký tự sau khi bỏ khoảng trắng hai đầu, không chứa ký tự điều khiển và không trùng trong cùng môn. API trả 403 khi thiếu quyền, 405 khi sai phương thức và 422 khi action hoặc dữ liệu không hợp lệ. Đọc `errors` theo tên trường. Nếu phòng đã bị chiếm, tìm lại phòng trước khi gửi lại.
+
+## No17 · Sửa thời khóa biểu
+
+No17 dùng cùng endpoint và cấu trúc dữ liệu với No16. Truyền `timetable_id` trên URL bằng ID lịch cần sửa. PHP trả 422 nếu ID sai định dạng, 404 nếu lịch không tồn tại và 403 nếu phiên giáo vụ không hợp lệ.
+
+| Phương thức | action | Kết quả |
+|---|---|---|
+| GET | `edit` | Trả dữ liệu lịch và `building_id` của phòng hiện tại. |
+| GET | `edit-rooms` | Nhận tiêu chí như `rooms` và bỏ qua lịch đang sửa khi kiểm tra giao tiết. |
+| POST | `edit-confirm` | Nhận dữ liệu như `confirm`, kiểm tra và trả thông tin phòng. |
+| POST | `update` | Kiểm tra lại trong transaction và cập nhật lịch theo ID. Trả 200 với `data.id` giữ nguyên. |
+
+No17 loại trừ lịch đang sửa khi kiểm tra giao tiết, tên lớp và tổng sĩ số. `user_id` lấy từ phiên giáo vụ. No16 tiếp tục áp dụng đủ các kiểm tra khi đăng ký mới.
