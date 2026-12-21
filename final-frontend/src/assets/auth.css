@@ -144,3 +144,7 @@ input[aria-invalid='true'] {
   font-size: 0.9rem;
   text-align: center;
 }
+
+.auth-link-tight {
+  margin-top: 0.4rem;
+}

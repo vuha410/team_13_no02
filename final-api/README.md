@@ -249,6 +249,35 @@ Quy ước cho luồng đăng ký (No12):
 - Liên kết trong email trỏ tới trang Vue: `http://localhost:5173/activate?token={token}`.
 - Đặt tên route đăng ký là `register`; trang kích hoạt sẽ tự hiện link "Đăng ký" khi liên kết hết hạn.
 
+## API đăng ký tài khoản giáo vụ (`controller/register.php`)
+
+`POST /app/controller/register.php?action=confirm|register`, gửi `multipart/form-data` (để kèm ảnh). Không cần đăng nhập. Vue giữ dữ liệu giữa các bước và gửi lại đủ các trường, kể cả ảnh, ở bước `register`.
+
+| Trường | Kiểm tra | Lỗi trong `errors` |
+|---|---|---|
+| `email` | Bắt buộc, tối đa 100 ký tự, `FILTER_VALIDATE_EMAIL`, chưa có tài khoản | "Hãy nhập email." / "Không nhập quá 100 ký tự." / "Email không đúng định dạng." / "Email đã được đăng ký." |
+| `password` | Bắt buộc, 8–32 ký tự, có ít nhất 1 chữ và 1 số. Không bỏ khoảng trắng | "Hãy nhập mật khẩu." / "Mật khẩu từ 8 đến 32 ký tự." / "Mật khẩu phải có cả chữ và số." |
+| `password_confirmation` | Bắt buộc, giống `password`. Không lưu DB | "Hãy nhập lại mật khẩu." / "Mật khẩu nhập lại không khớp." |
+| `name` | Bắt buộc, tối đa 50 ký tự sau khi bỏ khoảng trắng hai đầu | "Hãy nhập tên hiển thị." / "Không nhập quá 50 ký tự." |
+| `avatar` | Không bắt buộc. Đuôi jpg/jpeg/png/gif và kiểu MIME thật (`finfo`) là `image/jpeg`, `image/png` hoặc `image/gif`, tối đa 2 MB | "Avatar phải là ảnh jpg, jpeg, png hoặc gif." / "Avatar không vượt quá 2MB." |
+
+| HTTP | Khi nào |
+|---|---|
+| 200 | `confirm` hợp lệ, không ghi DB. `data`: `email`, `name`, `avatar` (tên tệp gốc) |
+| 201 | `register` thành công. Thông báo “Đăng ký thành công. Email kích hoạt đã được gửi tới {email}. Vui lòng bấm vào liên kết trong email trong vòng 24 giờ.” |
+| 415 | Không gửi `multipart/form-data` |
+| 422 | Sai dữ liệu (đọc `errors` theo tên trường) hoặc sai `action` |
+| 500 | Gửi email thất bại: “Không gửi được email kích hoạt, vui lòng thử lại sau.” |
+
+Bước `register` chạy trong một transaction:
+
+1. Lưu ảnh vào `final-api/web/avatar/` với tên mới từ `uniqid()`, đuôi lấy theo kiểu MIME thật. DB chỉ lưu tên tệp, hoặc chuỗi rỗng khi không chọn ảnh. Header hiển thị ảnh qua `{VITE_API_BASE_URL}/web/avatar/{tên tệp}`.
+2. Khóa tài khoản trùng email (`SELECT … FOR UPDATE`). Tài khoản `status = 0` có `created` quá 1 ngày bị xóa cùng tệp avatar cũ rồi cho đăng ký lại. Tài khoản khác báo “Email đã được đăng ký.”. Hai yêu cầu song song cùng email: chỉ một yêu cầu thành công, yêu cầu còn lại nhận lỗi trùng.
+3. INSERT với `password_hash()`, `status = 0`, `activation_token = bin2hex(random_bytes(32))` và `token_expired = NOW() + INTERVAL 24 HOUR`.
+4. Gửi email bằng `send_mail()` với mẫu `activation_mail()`, liên kết `{APP_URL}/activate?token={token}`. `APP_URL` lấy từ biến môi trường, mặc định `http://localhost:5173`. Gửi lỗi thì rollback (bản ghi mới bị xóa, tài khoản quá hạn vẫn còn), xóa ảnh vừa lưu và ghi log `[register]` không kèm email hay token.
+
+Tệp ảnh đã tải lên không được đưa vào git, chỉ giữ thư mục `web/avatar/.gitkeep`.
+
 ## API tìm kiếm giảng đường (No2)
 
 Chỉ admin được gọi `/app/controller/building.php`; dùng cookie phiên như ở mục Xác thực và phân quyền. Chưa đăng nhập nhận 401, giáo vụ nhận 403.

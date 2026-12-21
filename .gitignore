@@ -5,3 +5,7 @@
 
 # Local SMTP credentials
 final-api/app/common/mail.local.php
+
+# Avatars uploaded by No12 registration (only the folder is kept)
+final-api/web/avatar/*
+!final-api/web/avatar/.gitkeep

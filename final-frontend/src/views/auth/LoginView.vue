@@ -85,6 +85,7 @@ async function submit() {
         {{ submitting ? 'Đang đăng nhập...' : 'Đăng nhập' }}
       </button>
       <p class="auth-link"><RouterLink :to="{ name: 'forgot-password' }">Quên mật khẩu</RouterLink></p>
+      <p class="auth-link auth-link-tight">Chưa có tài khoản? <RouterLink :to="{ name: 'register' }">Đăng ký</RouterLink></p>
     </form>
   </main>
 </template>
