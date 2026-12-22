@@ -293,6 +293,7 @@ function update_subject(PDO $pdo, int $id, array $data): array
 {
     $uniqueDeviceCodes = subject_normalize_device_codes($data['device_codes'] ?? []);
 
+    $pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     $pdo->beginTransaction();
     try {
         $lockStmt = $pdo->prepare('SELECT id FROM subjects WHERE id = :id FOR UPDATE');
