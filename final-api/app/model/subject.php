@@ -162,6 +162,55 @@ function find_subject_by_id(PDO $pdo, int $id): ?array
 }
 
 /**
+ * Normalize and deduplicate submitted device codes (case-insensitive) while preserving order.
+ *
+ * @param mixed $codes
+ * @return string[]
+ */
+function subject_normalize_device_codes(array $codes): array
+{
+    $deviceCodes = [];
+    foreach ($codes as $code) {
+        if (!is_string($code)) {
+            continue;
+        }
+        $trimmed = trim($code);
+        if ($trimmed === '') {
+            continue;
+        }
+        $key = strtolower($trimmed);
+        if (!isset($deviceCodes[$key])) {
+            $deviceCodes[$key] = $trimmed;
+        }
+    }
+
+    return array_values($deviceCodes);
+}
+
+/**
+ * Insert subject_devices mappings inside an active database transaction.
+ *
+ * @param string[] $deviceCodes
+ */
+function insert_subject_devices(PDO $pdo, int $subjectId, array $deviceCodes): void
+{
+    if ($deviceCodes === []) {
+        return;
+    }
+
+    $insertDeviceStmt = $pdo->prepare(
+        'INSERT INTO subject_devices (subject_id, device_code) '
+        . 'VALUES (:subject_id, :device_code)'
+    );
+    foreach ($deviceCodes as $deviceCode) {
+        $insertDeviceStmt->execute([
+            'subject_id' => $subjectId,
+            'device_code' => $deviceCode,
+        ]);
+    }
+}
+
+/**
  * Create a subject and its subject_devices mappings inside a single database transaction.
  *
  * @param array{
@@ -178,18 +227,7 @@ function find_subject_by_id(PDO $pdo, int $id): ?array
  */
 function create_subject(PDO $pdo, array $data): array
 {
-    $deviceCodes = [];
-    foreach ($data['device_codes'] ?? [] as $code) {
-        if (!is_string($code)) {
-            continue;
-        }
-        $trimmed = trim($code);
-        if ($trimmed === '') {
-            continue;
-        }
-        $deviceCodes[strtolower($trimmed)] = $trimmed;
-    }
-    $uniqueDeviceCodes = array_values($deviceCodes);
+    $uniqueDeviceCodes = subject_normalize_device_codes($data['device_codes'] ?? []);
 
     $pdo->beginTransaction();
     try {
@@ -210,19 +248,7 @@ function create_subject(PDO $pdo, array $data): array
         ]);
 
         $subjectId = (int) $pdo->lastInsertId();
-
-        if ($uniqueDeviceCodes !== []) {
-            $insertDeviceStmt = $pdo->prepare(
-                'INSERT INTO subject_devices (subject_id, device_code) '
-                . 'VALUES (:subject_id, :device_code)'
-            );
-            foreach ($uniqueDeviceCodes as $deviceCode) {
-                $insertDeviceStmt->execute([
-                    'subject_id' => $subjectId,
-                    'device_code' => $deviceCode,
-                ]);
-            }
-        }
+        insert_subject_devices($pdo, $subjectId, $uniqueDeviceCodes);
 
         $pdo->commit();
     } catch (Throwable $exception) {
@@ -246,6 +272,74 @@ function create_subject(PDO $pdo, array $data): array
         'devices' => [],
         'device_codes' => $uniqueDeviceCodes,
     ];
+}
+
+/**
+ * Update a subject and replace its subject_devices mappings inside a single database transaction.
+ *
+ * @param array{
+ *     name: string,
+ *     teacher_name: string,
+ *     credits: int,
+ *     student_count: int,
+ *     exam_type: int,
+ *     description: string,
+ *     school_year_code: string,
+ *     semester_code: string,
+ *     device_codes?: string[]
+ * } $data
+ */
+function update_subject(PDO $pdo, int $id, array $data): array
+{
+    $uniqueDeviceCodes = subject_normalize_device_codes($data['device_codes'] ?? []);
+
+    $pdo->beginTransaction();
+    try {
+        $lockStmt = $pdo->prepare('SELECT id FROM subjects WHERE id = :id FOR UPDATE');
+        $lockStmt->execute(['id' => $id]);
+        if ($lockStmt->fetch() === false) {
+            $pdo->rollBack();
+            throw new ApiException(404, 'Không tìm thấy môn học.');
+        }
+
+        $updateSubjectStmt = $pdo->prepare(
+            'UPDATE subjects '
+            . 'SET name = :name, teacher_name = :teacher_name, credits = :credits, '
+            . 'student_count = :student_count, exam_type = :exam_type, description = :description, '
+            . 'school_year_code = :school_year_code, semester_code = :semester_code '
+            . 'WHERE id = :id'
+        );
+        $updateSubjectStmt->execute([
+            'name' => $data['name'],
+            'teacher_name' => $data['teacher_name'],
+            'credits' => $data['credits'],
+            'student_count' => $data['student_count'],
+            'exam_type' => $data['exam_type'],
+            'description' => $data['description'],
+            'school_year_code' => $data['school_year_code'],
+            'semester_code' => $data['semester_code'],
+            'id' => $id,
+        ]);
+
+        $deleteDevicesStmt = $pdo->prepare('DELETE FROM subject_devices WHERE subject_id = :subject_id');
+        $deleteDevicesStmt->execute(['subject_id' => $id]);
+
+        insert_subject_devices($pdo, $id, $uniqueDeviceCodes);
+
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $exception;
+    }
+
+    $updated = find_subject_by_id($pdo, $id);
+    if ($updated === null) {
+        throw new ApiException(404, 'Không tìm thấy môn học.');
+    }
+
+    return $updated;
 }
 
 /**

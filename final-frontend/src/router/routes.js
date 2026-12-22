@@ -59,6 +59,14 @@ export const routes = [
         component: () => import('@/views/admin/SubjectRegisterView.vue'),
         meta: { role: 'admin', loginOnDenied: true },
       },
+      {
+        path: 'subjects/edit/:id?',
+        name: 'admin-subjects-edit',
+        component: () => import('@/views/admin/SubjectRegisterView.vue'),
+        props: true,
+        meta: { role: 'admin', loginOnDenied: true },
+        beforeEnter: (to) => (to.params.id ? true : { name: 'admin-subjects' }),
+      },
     ],
   },
   {
