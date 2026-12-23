@@ -349,12 +349,40 @@ function parse_subject_input(array $input, PDO $pdo): array
     ];
 }
 
+/**
+ * Parse and validate a required positive subject ID.
+ */
+function require_subject_id(mixed $rawId): int
+{
+    $id = parse_subject_positive_int(
+        $rawId,
+        'id',
+        'ID môn học phải là số nguyên dương.'
+    );
+    if ($id === null) {
+        throw new ApiException(422, 'Thiếu ID môn học.', [
+            'id' => 'Vui lòng cung cấp ID môn học.',
+        ]);
+    }
+
+    return $id;
+}
+
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
-    $method = require_method(['GET', 'POST', 'DELETE']);
+    $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
     require_admin();
 
     if ($method === 'GET') {
+        if (array_key_exists('id', $_GET)) {
+            $id = require_subject_id($_GET['id']);
+            $subject = find_subject_by_id(db(), $id);
+            if ($subject === null) {
+                throw new ApiException(404, 'Không tìm thấy môn học.');
+            }
+            json_response(true, 'Đã tải thông tin môn học.', $subject);
+        }
+
         $parsed = parse_subject_search_query($_GET);
         $result = search_subjects($parsed['filters'], $parsed['page'], $parsed['per_page']);
         json_response(true, 'Đã tải danh sách môn học.', $result);
@@ -377,23 +405,35 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         json_response(true, 'Bạn đã đăng ký thành công môn học.', $created, 201);
     }
 
+    if ($method === 'PUT') {
+        $id = require_subject_id($_GET['id'] ?? null);
+        $pdo = db();
+        if (find_subject_by_id($pdo, $id) === null) {
+            throw new ApiException(404, 'Không tìm thấy môn học.');
+        }
+
+        $action = $_GET['action'] ?? null;
+        if (!is_string($action) || !in_array($action, ['confirm', 'update'], true)) {
+            throw new ApiException(400, 'Thao tác không hợp lệ.');
+        }
+
+        $validated = parse_subject_input(read_json_body(), $pdo);
+
+        if ($action === 'confirm') {
+            json_response(true, 'Dữ liệu hợp lệ.');
+        }
+
+        $updated = update_subject($pdo, $id, $validated);
+        json_response(true, 'Bạn đã cập nhật thành công môn học.', $updated);
+    }
+
     $rawId = $_GET['id'] ?? null;
     if ($rawId === null) {
         $body = read_json_body();
         $rawId = $body['id'] ?? null;
     }
 
-    $id = parse_subject_positive_int(
-        $rawId,
-        'id',
-        'ID môn học phải là số nguyên dương.'
-    );
-    if ($id === null) {
-        throw new ApiException(422, 'Thiếu ID môn học.', [
-            'id' => 'Vui lòng cung cấp ID môn học.',
-        ]);
-    }
-
+    $id = require_subject_id($rawId);
     delete_subject($id);
     json_response(true, 'Đã xóa môn học thành công.', null);
 }
