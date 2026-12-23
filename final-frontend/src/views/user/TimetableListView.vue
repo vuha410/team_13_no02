@@ -175,7 +175,7 @@ onMounted(() => load())
                       <strong>{{ item.class_name }}</strong>
                       <div>{{ item.label }}</div>
                       <p>Phòng {{ item.room_no }} · {{ item.student_count }}/{{ item.seats }} chỗ · tiết {{ item.start_lesson }}–{{ item.end_lesson }}</p>
-                      <button class="btn btn-secondary btn-sm" disabled>Sửa</button>
+                      <RouterLink class="btn btn-secondary btn-sm" :to="{ name: 'user-timetable-edit', params: { id: item.id } }">Sửa</RouterLink>
                       <button class="btn btn-danger-soft btn-sm" @click="remove(item)">Xóa</button>
                     </article>
                   </td>
@@ -203,7 +203,7 @@ onMounted(() => load())
                 <td>{{ item.start_lesson }}–{{ item.end_lesson }}</td>
                 <td>{{ item.room_no }} – {{ item.building }}</td>
                 <td>{{ item.student_count }} / {{ item.seats }}</td>
-                <td><button class="btn btn-secondary btn-sm" disabled>Sửa</button></td>
+                <td><RouterLink class="btn btn-secondary btn-sm" :to="{ name: 'user-timetable-edit', params: { id: item.id } }">Sửa</RouterLink></td>
                 <td><button class="btn btn-danger-soft btn-sm" @click="remove(item)">Xóa</button></td>
               </tr>
             </tbody>

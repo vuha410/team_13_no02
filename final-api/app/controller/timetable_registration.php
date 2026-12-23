@@ -60,6 +60,15 @@ class TimetableRegistrationController
         return $data;
     }
 
+    private function editTarget(array $query): array
+    {
+        $id = $this->number($query['timetable_id'] ?? null, 1, PHP_INT_MAX);
+        if ($id === null) {
+            throw new ApiException(422, 'ID lịch học không hợp lệ.');
+        }
+        return $this->model->findTimetable($id);
+    }
+
     public function get(array $query): never
     {
         $action = $query['action'] ?? 'options';
@@ -78,7 +87,11 @@ class TimetableRegistrationController
             $subject['device_codes'] = $this->model->subjectDevices($subject['id']);
             json_response(true, 'Đã tải thông tin môn học.', $subject);
         }
-        if ($action === 'rooms') {
+        if ($action === 'edit') {
+            json_response(true, 'Đã tải lịch học.', $this->editTarget($query));
+        }
+        if (in_array($action, ['rooms', 'edit-rooms'], true)) {
+            $timetableId = $action === 'edit-rooms' ? $this->editTarget($query)['id'] : null;
             $errors = [];
             $criteria = $this->criteria($query, $errors);
             if ($errors) {
@@ -87,7 +100,7 @@ class TimetableRegistrationController
                 }
                 throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
             }
-            json_response(true, 'Đã tìm phòng phù hợp.', $this->model->rooms($criteria, $this->subject($criteria['subject_id'])));
+            json_response(true, 'Đã tìm phòng phù hợp.', $this->model->rooms($criteria, $this->subject($criteria['subject_id']), null, $timetableId));
         }
         throw new ApiException(422, 'Thao tác không hợp lệ.');
     }
@@ -95,10 +108,11 @@ class TimetableRegistrationController
     public function post(array $query, array $input, int $userId): never
     {
         $action = $query['action'] ?? null;
-        if (!in_array($action, ['confirm', 'register'], true)) {
+        if (!in_array($action, ['confirm', 'register', 'edit-confirm', 'update'], true)) {
             throw new ApiException(422, 'Thao tác không hợp lệ.');
         }
         $errors = [];
+        $timetableId = in_array($action, ['edit-confirm', 'update'], true) ? $this->editTarget($query)['id'] : null;
         $data = $this->criteria($input, $errors);
         $rawName = $input['class_name'] ?? '';
         $name = is_string($rawName) ? mb_trim($rawName) : '';
@@ -115,11 +129,15 @@ class TimetableRegistrationController
             $errors['classroom_id'] = 'Hãy tìm và chọn phòng học.';
         }
         if ($errors) {
-            $this->model->collectSubjectErrors($data, $errors);
+            $this->model->collectSubjectErrors($data, $errors, $timetableId);
             throw new ApiException(422, 'Dữ liệu không hợp lệ.', $errors);
         }
-        if ($action === 'confirm') {
-            json_response(true, 'Thông tin đăng ký hợp lệ.', $this->model->confirm($data));
+        if ($action === 'confirm' || $action === 'edit-confirm') {
+            json_response(true, 'Thông tin đăng ký hợp lệ.', $this->model->confirm($data, $timetableId));
+        }
+        if ($timetableId !== null) {
+            $this->model->update($data, $userId, $timetableId);
+            json_response(true, 'Bạn đã cập nhật thành công lớp học vào thời khóa biểu.', ['id' => $timetableId]);
         }
         $id = $this->model->register($data, $userId);
         json_response(true, 'Bạn đã đăng ký thành công lớp học vào thời khóa biểu.', ['id' => $id], 201);
@@ -132,7 +150,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     try {
         $user = require_user();
     } catch (ApiException $exception) {
-        // No16 requires a 403 even when a guest has no active session.
+        // No16 and No17 require a 403 even when a guest has no active session.
         throw new ApiException(403, $exception->getMessage());
     }
     $controller = new TimetableRegistrationController(new TimetableRegistrationModel(db()), new CatalogModel(db()));

@@ -60,6 +60,14 @@ export const routes = [
         meta: { role: 'admin', loginOnDenied: true },
       },
       {
+        path: 'subjects/edit/:id?',
+        name: 'admin-subjects-edit',
+        component: () => import('@/views/admin/SubjectRegisterView.vue'),
+        props: true,
+        meta: { role: 'admin', loginOnDenied: true },
+        beforeEnter: (to) => (to.params.id ? true : { name: 'admin-subjects' }),
+      },
+      {
         path: 'users',
         name: 'admin-users',
         component: () => import('@/views/admin/UserListView.vue'),
@@ -77,6 +85,13 @@ export const routes = [
         path: 'timetable/register',
         name: 'user-timetable-register',
         component: () => import('@/views/user/TimetableRegisterView.vue'),
+        meta: { loginOnDenied: true },
+      },
+      {
+        path: 'timetable/edit/:id',
+        name: 'user-timetable-edit',
+        component: () => import('@/views/user/TimetableEditView.vue'),
+        props: true,
         meta: { loginOnDenied: true },
       },
       {
