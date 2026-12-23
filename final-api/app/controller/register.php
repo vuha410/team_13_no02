@@ -16,6 +16,8 @@ const AVATAR_SIZE_MESSAGE = 'Avatar không vượt quá 2MB.';
 
 class RegisterController
 {
+    private const MAX_ATTEMPTS = 3;
+
     public function __construct(
         private PDO $db,
         private AccountModel $model,
@@ -46,20 +48,9 @@ class RegisterController
         $token = bin2hex(random_bytes(32));
         $passwordHash = password_hash($data['password'], PASSWORD_DEFAULT);
         $newFile = $avatar === null ? '' : $this->storeAvatar($avatar);
-        $oldFile = '';
 
-        $this->db->beginTransaction();
         try {
-            $existing = $this->model->lockUserByEmail($data['email']);
-            if ($existing !== null) {
-                if ((int) $existing['stale'] !== 1) {
-                    throw $this->emailTaken();
-                }
-                // Inactive for more than a day and not yet removed by the batch: register again.
-                $this->model->deleteUser((int) $existing['id']);
-                $oldFile = (string) ($existing['avatar'] ?? '');
-            }
-            $this->model->createInactiveUser($data['email'], $passwordHash, $data['name'], $newFile, $token);
+            $oldFile = $this->saveAccount($data, $passwordHash, $newFile, $token);
 
             [$subject, $body] = activation_mail($data['name'], $this->activateUrl . '?token=' . $token);
             if (!send_mail($data['email'], $subject, $body)) {
@@ -73,8 +64,8 @@ class RegisterController
                 $this->db->rollBack();
             }
             $this->removeAvatar($newFile);
-            // A parallel registration with the same email won the unique key.
-            if ($exception instanceof PDOException && in_array($exception->errorInfo[1] ?? null, [1062, 1213], true)) {
+            // 1062: a parallel registration with the same email won the unique key.
+            if ($exception instanceof PDOException && ($exception->errorInfo[1] ?? null) === 1062) {
                 throw $this->emailTaken();
             }
             throw $exception;
@@ -88,6 +79,46 @@ class RegisterController
             ['email' => $data['email']],
             201
         );
+    }
+
+    /**
+     * Open the transaction and insert the inactive account. The caller sends the mail, then commits.
+     * Returns the avatar file of the expired account it replaced, or ''.
+     */
+    private function saveAccount(
+        #[\SensitiveParameter] array $data,
+        #[\SensitiveParameter] string $passwordHash,
+        string $avatar,
+        #[\SensitiveParameter] string $token
+    ): string {
+        for ($attempt = 1; ; $attempt++) {
+            // Applies to the next transaction only. Without gap locks, two different new emails
+            // do not block each other; uq_users_email still stops duplicates.
+            $this->db->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+            $this->db->beginTransaction();
+            try {
+                $oldFile = '';
+                $existing = $this->model->lockUserByEmail($data['email']);
+                if ($existing !== null) {
+                    if ((int) $existing['stale'] !== 1) {
+                        throw $this->emailTaken();
+                    }
+                    // Inactive for more than a day and not yet removed by the batch: register again.
+                    $this->model->deleteUser((int) $existing['id']);
+                    $oldFile = (string) ($existing['avatar'] ?? '');
+                }
+                $this->model->createInactiveUser($data['email'], $passwordHash, $data['name'], $avatar, $token);
+                return $oldFile;
+            } catch (PDOException $exception) {
+                // 1213 (deadlock) does not mean the email is taken. No mail has been sent yet, so try again.
+                if (($exception->errorInfo[1] ?? null) !== 1213 || $attempt === self::MAX_ATTEMPTS) {
+                    throw $exception;
+                }
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+            }
+        }
     }
 
     /** Validate every field of No12 and return [data, avatar or null]. Throws 422 with all field errors. */

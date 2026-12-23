@@ -292,7 +292,7 @@ Quy ước cho luồng đăng ký (No12):
 Bước `register` chạy trong một transaction:
 
 1. Lưu ảnh vào `final-api/web/avatar/` với tên mới từ `uniqid()`, đuôi lấy theo kiểu MIME thật. DB chỉ lưu tên tệp, hoặc chuỗi rỗng khi không chọn ảnh. Header hiển thị ảnh qua `{VITE_API_BASE_URL}/web/avatar/{tên tệp}`.
-2. Khóa tài khoản trùng email (`SELECT … FOR UPDATE`). Tài khoản `status = 0` có `created` quá 1 ngày bị xóa cùng tệp avatar cũ rồi cho đăng ký lại. Tài khoản khác báo “Email đã được đăng ký.”. Hai yêu cầu song song cùng email: chỉ một yêu cầu thành công, yêu cầu còn lại nhận lỗi trùng.
+2. Khóa tài khoản trùng email (`SELECT … FOR UPDATE`). Tài khoản `status = 0` có `created` quá 1 ngày bị xóa cùng tệp avatar cũ rồi cho đăng ký lại. Tài khoản khác báo “Email đã được đăng ký.”. Hai yêu cầu song song cùng email: chỉ một yêu cầu thành công, yêu cầu còn lại nhận lỗi trùng. Transaction này dùng `READ COMMITTED` để hai email mới khác nhau không khóa lẫn nhau. Nếu MySQL vẫn báo deadlock (`1213`) thì chạy lại, tối đa 3 lần và luôn trước khi gửi email, không coi là trùng email.
 3. INSERT với `password_hash()`, `status = 0`, `activation_token = bin2hex(random_bytes(32))` và `token_expired = NOW() + INTERVAL 24 HOUR`.
 4. Gửi email bằng `send_mail()` với mẫu `activation_mail()`, liên kết `{APP_URL}/activate?token={token}`. `APP_URL` lấy từ biến môi trường, mặc định `http://localhost:5173`. Gửi lỗi thì rollback (bản ghi mới bị xóa, tài khoản quá hạn vẫn còn), xóa ảnh vừa lưu và ghi log `[register]` không kèm email hay token.
 
