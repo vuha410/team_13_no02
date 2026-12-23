@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import api from '@/services/api'
 import { clearSession } from '@/services/auth'
 
+const props = defineProps({ timetableId: String })
+const editing = props.timetableId !== undefined
 const endpoint = '/app/controller/timetable_registration.php'
 const requestOptions = { skipUnauthorizedHandler: true }
 const router = useRouter()
@@ -67,7 +69,15 @@ async function loadOptions() {
   fieldErrors.value = {}
   error.value = ''
   try {
-    options.value = (await api.get(endpoint, undefined, requestOptions)).data
+    const { data } = await api.get(endpoint, undefined, requestOptions)
+    if (editing) {
+      const { data: timetable } = await api.get(endpoint, {
+        action: 'edit', timetable_id: props.timetableId,
+      }, requestOptions)
+      for (const key of Object.keys(form)) form[key] = timetable[key]
+      if (await loadSubject(false)) await search(timetable.classroom_id)
+    }
+    options.value = data
   } catch (exception) {
     showError(exception)
   } finally {
@@ -75,17 +85,18 @@ async function loadOptions() {
   }
 }
 
-async function loadSubject() {
+async function loadSubject(resetStudentCount = true) {
   const version = ++subjectVersion
   subject.value = null
-  form.student_count = ''
+  if (resetStudentCount) form.student_count = ''
   loadingSubject.value = Boolean(form.subject_id)
   if (!form.subject_id) return
   try {
     const { data } = await api.get(endpoint, { action: 'subject', id: form.subject_id }, requestOptions)
     if (version === subjectVersion) {
       subject.value = data
-      form.student_count = data.student_count
+      if (resetStudentCount) form.student_count = data.student_count
+      return true
     }
   } catch (exception) {
     if (version === subjectVersion) showError(exception)
@@ -94,10 +105,9 @@ async function loadSubject() {
   }
 }
 
-watch(() => form.subject_id, loadSubject)
 onMounted(loadOptions)
 
-async function search() {
+async function search(currentRoomId = null) {
   invalidateRooms()
   const version = searchVersion
   searching.value = true
@@ -105,8 +115,14 @@ async function search() {
   fieldErrors.value = fieldErrors.value.class_name ? { class_name: fieldErrors.value.class_name } : {}
   try {
     const { class_name, ...criteria } = form
-    const { data } = await api.get(endpoint, { action: 'rooms', ...criteria }, requestOptions)
-    if (version === searchVersion) rooms.value = data
+    const request = editing
+      ? { action: 'edit-rooms', timetable_id: props.timetableId, ...criteria }
+      : { action: 'rooms', ...criteria }
+    const { data } = await api.get(endpoint, request, requestOptions)
+    if (version === searchVersion) {
+      rooms.value = data
+      if (data.some((room) => room.id === currentRoomId)) selected.value = currentRoomId
+    }
   } catch (exception) {
     if (version === searchVersion) showError(exception)
   } finally {
@@ -120,7 +136,9 @@ async function submit(action) {
   error.value = ''
   fieldErrors.value = {}
   try {
-    const { data } = await api.post(`${endpoint}?action=${action}`, { ...form, classroom_id: selected.value }, requestOptions)
+    const query = new URLSearchParams({ action: editing ? (action === 'confirm' ? 'edit-confirm' : 'update') : action })
+    if (editing) query.set('timetable_id', props.timetableId)
+    const { data } = await api.post(`${endpoint}?${query}`, { ...form, classroom_id: selected.value }, requestOptions)
     if (action === 'confirm') {
       confirmedRoom.value = data
       stage.value = 'confirm'
@@ -129,6 +147,7 @@ async function submit(action) {
     }
   } catch (exception) {
     if (exception.status === 422) stage.value = 'input'
+    if (editing && exception.status === 404) options.value = null
     if (exception.errors?.classroom_id && selected.value !== null) invalidateRooms()
     showError(exception)
   } finally {
@@ -140,10 +159,10 @@ async function submit(action) {
 <template>
   <section>
     <header class="page-header">
-      <h1>Thời khóa biểu &gt; Đăng ký</h1>
+      <h1>Thời khóa biểu &gt; {{ editing ? 'Sửa' : 'Đăng ký' }}</h1>
     </header>
 
-    <ol v-if="options" class="steps" aria-label="Các bước đăng ký thời khóa biểu">
+    <ol v-if="options" class="steps" aria-label="Các bước thực hiện">
       <li :class="{ 'is-done': stage !== 'input' }" :aria-current="stage === 'input' ? 'step' : undefined">Nhập thông tin</li>
       <li :class="{ 'is-done': stage === 'done' }" :aria-current="stage === 'confirm' ? 'step' : undefined">Xác nhận thông tin</li>
       <li :aria-current="stage === 'done' ? 'step' : undefined">Hoàn tất</li>
@@ -157,13 +176,13 @@ async function submit(action) {
       <fieldset class="form-stack" :disabled="submitting">
         <div class="form-field">
           <label class="form-label" for="subject">Môn học</label>
-          <select id="subject" class="form-control" v-model="form.subject_id" :aria-invalid="Boolean(fieldErrors.subject_id)">
+          <select id="subject" class="form-control" v-model="form.subject_id" @change="loadSubject()" :aria-invalid="Boolean(fieldErrors.subject_id)">
             <option value="">Chọn môn học</option>
             <option v-for="item in options.subjects" :key="item.id" :value="item.id">{{ item.label }}</option>
           </select>
           <p v-if="fieldErrors.subject_id" class="field-error" role="alert">{{ fieldErrors.subject_id }}</p>
           <p v-if="loadingSubject" role="status">Đang tải thông tin môn học…</p>
-          <button v-else-if="form.subject_id && !subject" type="button" @click="loadSubject">Tải lại môn học</button>
+          <button v-else-if="form.subject_id && !subject" type="button" @click="loadSubject(form.student_count === '')">Tải lại môn học</button>
           <p v-if="subject">
             Số sinh viên: {{ subject.student_count }} · Hình thức thi: {{ examTypes[subject.exam_type - 1] }}
             · Kỳ / Năm học: {{ subject.semester_name }} / {{ subject.school_year_name }}
@@ -216,13 +235,15 @@ async function submit(action) {
 
         <fieldset>
           <legend>Thiết bị yêu cầu</legend>
-          <label class="checkbox-item" v-for="device in options.devices" :key="device.code">
-            <input type="checkbox" disabled :checked="subject?.device_codes.includes(device.code)">
-            {{ device.name }}
-          </label>
+          <div class="checkbox-group">
+            <label class="checkbox-item" v-for="device in options.devices" :key="device.code">
+              <input type="checkbox" disabled :checked="subject?.device_codes.includes(device.code)">
+              {{ device.name }}
+            </label>
+          </div>
         </fieldset>
 
-        <button class="btn btn-secondary" type="button" :disabled="searching || loadingSubject" @click="search">Tìm phòng phù hợp</button>
+        <button class="btn btn-secondary" type="button" :disabled="searching || loadingSubject" @click="search()">Tìm phòng phù hợp</button>
         <p v-if="searching" role="status">Đang tìm phòng…</p>
         <p v-if="rooms && !rooms.length">{{ emptyRooms }}</p>
         <div v-if="rooms?.length" class="table-wrapper">
@@ -262,15 +283,19 @@ async function submit(action) {
         <div><dt>Thiết bị yêu cầu</dt><dd>{{ options.devices.filter((device) => subject?.device_codes.includes(device.code)).map((device) => device.name).join(', ') || 'Không có' }}</dd></div>
         <div><dt>Phòng đã chọn</dt><dd>{{ confirmedRoom.room_no }} · {{ confirmedRoom.building_name }} · {{ confirmedRoom.seats }} chỗ</dd></div>
       </dl>
-      <button class="btn btn-secondary" type="button" :disabled="submitting" @click="stage = 'input'">Sửa lại</button>
-      <button class="btn btn-primary" type="button" :disabled="submitting" @click="submit('register')">
-        {{ submitting ? 'Đang đăng ký…' : 'Đăng ký' }}
-      </button>
+      <div class="form-actions">
+        <button class="btn btn-secondary" type="button" :disabled="submitting" @click="stage = 'input'">Sửa lại</button>
+        <button class="btn btn-primary" type="button" :disabled="submitting" @click="submit('register')">
+          {{ editing ? (submitting ? 'Đang cập nhật…' : 'Cập nhật') : (submitting ? 'Đang đăng ký…' : 'Đăng ký') }}
+        </button>
+      </div>
     </section>
 
     <section class="panel form-panel" v-else>
       <h2>Hoàn tất</h2>
-      <p class="alert alert-success">Bạn đã đăng ký thành công lớp học vào thời khóa biểu.</p>
+      <p class="alert alert-success">
+        {{ editing ? 'Bạn đã cập nhật thành công lớp học vào thời khóa biểu.' : 'Bạn đã đăng ký thành công lớp học vào thời khóa biểu.' }}
+      </p>
       <RouterLink class="btn btn-primary" :to="{ name: 'user-timetable' }">Xem thời khóa biểu</RouterLink>
     </section>
   </section>

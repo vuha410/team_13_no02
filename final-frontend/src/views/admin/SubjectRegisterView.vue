@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import api, { ApiError } from '@/services/api'
 import AppIcon from '@/components/AppIcon.vue'
@@ -11,7 +11,15 @@ import {
   trimSubjectForm,
 } from '@/config/subject'
 
+const props = defineProps({
+  id: {
+    type: [String, Number],
+    default: null,
+  },
+})
+
 const router = useRouter()
+const isEditMode = computed(() => Boolean(props.id))
 
 const schoolYears = ref([])
 const semesters = ref([])
@@ -81,42 +89,121 @@ async function loadCatalogs() {
   }
 }
 
+function resetForm() {
+  form.value = createEmptySubjectForm()
+  errors.value = {}
+  message.value = ''
+  pending.value = false
+  step.value = 'input'
+}
+
+watch(
+  () => props.id,
+  async (newId, _oldId, onCleanup) => {
+    let active = true
+    onCleanup(() => {
+      active = false
+    })
+
+    errors.value = {}
+    message.value = ''
+    pending.value = false
+
+    if (!newId) {
+      resetForm()
+      return
+    }
+
+    const trimmedId = String(newId).trim()
+    if (!/^\d+$/.test(trimmedId) || Number(trimmedId) < 1) {
+      router.replace({ name: 'admin-subjects' })
+      return
+    }
+
+    step.value = 'loading'
+    try {
+      const res = await api.get('/app/controller/subject.php', { id: trimmedId })
+      if (!active) return
+      const data = res.data || {}
+      form.value = {
+        school_year_code: data.school_year_code ?? '',
+        semester_code: data.semester_code ?? '',
+        name: data.name ?? '',
+        teacher_name: data.teacher_name ?? '',
+        credits: data.credits != null ? String(data.credits) : '',
+        student_count: data.student_count != null ? String(data.student_count) : '',
+        exam_type: data.exam_type != null ? String(data.exam_type) : '',
+        description: data.description ?? '',
+        device_codes: Array.isArray(data.device_codes)
+          ? [...data.device_codes]
+          : Array.isArray(data.devices)
+            ? data.devices.map((device) => device.code)
+            : [],
+      }
+      step.value = 'input'
+    } catch (err) {
+      if (!active) return
+      if (err instanceof ApiError && err.isAuthError) {
+        return
+      }
+      if (err instanceof ApiError && (err.status === 404 || err.status === 422)) {
+        router.replace({ name: 'admin-subjects' })
+        return
+      }
+      step.value = 'load-error'
+      message.value = err.message || 'Không thể tải thông tin môn học.'
+    }
+  },
+  { immediate: true },
+)
+
 async function submit() {
   if (pending.value) return
 
-  const action = step.value === 'input' ? 'confirm' : 'register'
+  const currentId = props.id
+  const editing = Boolean(currentId)
+  const action = step.value === 'input' ? 'confirm' : editing ? 'update' : 'register'
   pending.value = true
   errors.value = {}
   message.value = ''
 
   try {
-    const result = await api.post('/app/controller/subject.php', buildSubjectPayload(form.value), {
-      params: { action },
-    })
+    const payload = buildSubjectPayload(form.value)
+    const result = editing
+      ? await api.put('/app/controller/subject.php', payload, {
+          params: { id: currentId, action },
+        })
+      : await api.post('/app/controller/subject.php', payload, {
+          params: { action },
+        })
+    if (currentId !== props.id) return
+
     if (action === 'confirm') {
       form.value = trimSubjectForm(form.value)
       step.value = 'confirm'
     } else {
-      message.value = result.message || 'Bạn đã đăng ký thành công môn học.'
+      message.value =
+        result.message ||
+        (editing ? 'Bạn đã cập nhật thành công môn học.' : 'Bạn đã đăng ký thành công môn học.')
       step.value = 'done'
     }
   } catch (err) {
-    if (err instanceof ApiError && err.status === 422) {
+    if (currentId !== props.id) return
+    if (editing && err instanceof ApiError && err.status === 404) {
+      router.replace({ name: 'admin-subjects' })
+    } else if (err instanceof ApiError && err.status === 422) {
       errors.value = err.errors || {}
       step.value = 'input'
     } else {
-      message.value = err.message || 'Đã xảy ra lỗi khi đăng ký môn học.'
+      message.value =
+        err.message ||
+        (editing ? 'Đã xảy ra lỗi khi cập nhật môn học.' : 'Đã xảy ra lỗi khi đăng ký môn học.')
     }
   } finally {
-    pending.value = false
+    if (currentId === props.id) {
+      pending.value = false
+    }
   }
-}
-
-function resetForm() {
-  form.value = createEmptySubjectForm()
-  errors.value = {}
-  message.value = ''
-  step.value = 'input'
 }
 
 onMounted(() => {
@@ -130,8 +217,14 @@ onMounted(() => {
       <div class="page-heading">
         <span class="page-icon"><AppIcon name="subject" :size="26" /></span>
         <div>
-          <h1 id="subject-registration-title">Đăng ký môn học</h1>
-          <p class="page-subtitle">Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.</p>
+          <h1 id="subject-registration-title">{{ isEditMode ? 'Sửa môn học' : 'Đăng ký môn học' }}</h1>
+          <p class="page-subtitle">
+            {{
+              isEditMode
+                ? 'Cập nhật thông tin, kiểm tra lại rồi xác nhận lưu thay đổi.'
+                : 'Nhập thông tin, kiểm tra lại rồi xác nhận đăng ký.'
+            }}
+          </p>
         </div>
       </div>
       <RouterLink v-if="subjectListRoute" :to="{ path: subjectListRoute.path }" class="btn btn-secondary">
@@ -139,22 +232,37 @@ onMounted(() => {
       </RouterLink>
     </header>
 
-    <ol class="steps" aria-label="Các bước đăng ký">
-      <li :class="{ 'is-done': step !== 'input' }" :aria-current="step === 'input' ? 'step' : undefined">Nhập thông tin</li>
+    <ol class="steps" :aria-label="isEditMode ? 'Các bước sửa môn học' : 'Các bước đăng ký'">
+      <li
+        :class="{ 'is-done': step !== 'input' && step !== 'loading' && step !== 'load-error' }"
+        :aria-current="step === 'input' ? 'step' : undefined"
+      >
+        Nhập thông tin
+      </li>
       <li :class="{ 'is-done': step === 'done' }" :aria-current="step === 'confirm' ? 'step' : undefined">Xác nhận</li>
       <li :aria-current="step === 'done' ? 'step' : undefined">Hoàn tất</li>
     </ol>
 
     <p v-if="catalogError" class="alert alert-error" role="alert">{{ catalogError }}</p>
 
-    <div v-if="step === 'done'" class="panel form-panel">
+    <div v-if="step === 'loading'" class="panel form-panel">
+      <p role="status">Đang tải thông tin môn học...</p>
+    </div>
+
+    <div v-else-if="step === 'load-error'" class="panel form-panel">
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    </div>
+
+    <div v-else-if="step === 'done'" class="panel form-panel">
       <h2 class="panel-title">Hoàn tất</h2>
       <p class="alert alert-success" role="status">{{ message }}</p>
       <div class="form-actions">
         <RouterLink v-if="subjectListRoute" :to="{ path: subjectListRoute.path }" class="btn btn-primary">
           Danh sách môn học
         </RouterLink>
-        <button type="button" class="btn btn-secondary" @click="resetForm">Đăng ký môn học khác</button>
+        <button v-if="!isEditMode" type="button" class="btn btn-secondary" @click="resetForm">
+          Đăng ký môn học khác
+        </button>
         <RouterLink :to="{ name: 'admin-home' }" class="btn btn-secondary">Trở về trang chủ</RouterLink>
       </div>
     </div>
@@ -230,7 +338,7 @@ onMounted(() => {
           <button type="button" class="btn btn-secondary" :disabled="pending" @click="step = 'input'; message = ''">
             Sửa lại
           </button>
-          <button class="btn btn-primary" :disabled="pending">Đăng ký</button>
+          <button class="btn btn-primary" :disabled="pending">{{ isEditMode ? 'Cập nhật' : 'Đăng ký' }}</button>
         </div>
       </template>
     </form>

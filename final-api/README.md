@@ -158,6 +158,26 @@ Endpoint: `/app/controller/subject.php` (chỉ dành cho `admin`, yêu cầu ses
     - `page`: số trang (`>= 1`, tối đa `100000`, mặc định `1`; vượt giới hạn hoặc sai định dạng trả `422`).
     - `per_page`: `10` hoặc `20` (mặc định `10`; giá trị khác trả `422`).
   - Trả về `data`: `{ items: [...], pagination: { page, per_page, total, total_pages } }`, sắp xếp giảm dần theo `id`. Mỗi phần tử gồm `id`, `name`, `teacher_name`, `credits`, `student_count`, `exam_type`, `exam_type_label`, `description`, `school_year_code`, `school_year_name`, `semester_code`, `semester_name`, `devices` (`[{ code, name }]`), `device_codes`, `device_names`, `created`, `updated`.
+- **Xem chi tiết môn học (`GET /app/controller/subject.php?id={id}`)**
+  - `id`: số nguyên dương bắt buộc (`422` nếu sai định dạng hoặc thiếu giá trị).
+  - Trả về `200` (`"Đã tải thông tin môn học."`) kèm bản ghi môn học (`id`, `name`, `teacher_name`, `credits`, `student_count`, `exam_type`, `exam_type_label`, `description`, `school_year_code`, `school_year_name`, `semester_code`, `semester_name`, `devices`, `device_codes`, `device_names`, `created`, `updated`), hoặc `404` (`"Không tìm thấy môn học."`) nếu không tồn tại.
+- **Đăng ký môn học (`POST /app/controller/subject.php?action=confirm|register`)**
+  - Gửi cookie phiên admin và `Content-Type: application/json`. `action=confirm` kiểm tra dữ liệu không ghi DB (trả `200` `"Dữ liệu hợp lệ."`); `action=register` (mặc định khi bỏ qua `action`) kiểm tra lại và ghi `subjects` + `subject_devices` trong một transaction (trả `201` `"Bạn đã đăng ký thành công môn học."` kèm bản ghi vừa tạo).
+  - Body JSON:
+    - `school_year_code` (bắt buộc): mã năm học tồn tại trong `school_years`.
+    - `semester_code` (bắt buộc): mã kỳ học tồn tại trong `semesters`.
+    - `name` (bắt buộc): chuỗi tối đa 100 ký tự.
+    - `teacher_name` (bắt buộc): chuỗi tối đa 100 ký tự.
+    - `credits` (bắt buộc): số nguyên trong `{1, 2, 3, 4, 5, 6}`.
+    - `student_count` (bắt buộc): số nguyên từ `1` đến `1000`.
+    - `exam_type` (bắt buộc): số nguyên từ `1` đến `5`.
+    - `description` (bắt buộc): chuỗi tối đa 500 ký tự.
+    - `device_codes` (tùy chọn, có thể gửi `[]` hoặc bỏ qua): mảng mã thiết bị hợp lệ tồn tại trong `devices`.
+- **Cập nhật môn học (`PUT /app/controller/subject.php?id={id}&action=confirm|update`)**
+  - Gửi cookie phiên admin và `Content-Type: application/json`. Kiểm tra `id` (`422` nếu thiếu/sai định dạng) và bản ghi tồn tại (`404` `"Không tìm thấy môn học."`). Thiếu hoặc sai `action` trả `400` (`"Thao tác không hợp lệ."`).
+  - Body JSON dùng chung quy tắc kiểm tra với đăng ký môn học; hỗ trợ gửi `device_codes: []` để bỏ toàn bộ thiết bị yêu cầu.
+  - `action=confirm`: kiểm tra dữ liệu không ghi DB (trả `200` `"Dữ liệu hợp lệ."`).
+  - `action=update`: khóa bản ghi bằng `SELECT ... FOR UPDATE`, `UPDATE subjects` và xóa/thêm lại `subject_devices` trong một transaction, trả `200` (`"Bạn đã cập nhật thành công môn học."`) kèm dữ liệu môn học sau cập nhật.
 - **Xóa môn học (`DELETE /app/controller/subject.php?id={id}` hoặc JSON body `{ "id": ... }`)**
   - Trả về `200` (`"Đã xóa môn học thành công."`) khi xóa `subject_devices` và `subjects` thành công trong một transaction.
   - Trả về `404` (`"Không tìm thấy môn học."`) nếu môn học không tồn tại.
@@ -362,3 +382,16 @@ GET /app/controller/timetable_registration.php?action=rooms&subject_id=1&student
 ```
 
 Tên lớp tối đa 30 ký tự sau khi bỏ khoảng trắng hai đầu, không chứa ký tự điều khiển và không trùng trong cùng môn. API trả 403 khi thiếu quyền, 405 khi sai phương thức và 422 khi action hoặc dữ liệu không hợp lệ. Đọc `errors` theo tên trường. Nếu phòng đã bị chiếm, tìm lại phòng trước khi gửi lại.
+
+## No17 · Sửa thời khóa biểu
+
+No17 dùng cùng endpoint và cấu trúc dữ liệu với No16. Truyền `timetable_id` trên URL bằng ID lịch cần sửa. PHP trả 422 nếu ID sai định dạng, 404 nếu lịch không tồn tại và 403 nếu phiên giáo vụ không hợp lệ.
+
+| Phương thức | action | Kết quả |
+|---|---|---|
+| GET | `edit` | Trả dữ liệu lịch và `building_id` của phòng hiện tại. |
+| GET | `edit-rooms` | Nhận tiêu chí như `rooms` và bỏ qua lịch đang sửa khi kiểm tra giao tiết. |
+| POST | `edit-confirm` | Nhận dữ liệu như `confirm`, kiểm tra và trả thông tin phòng. |
+| POST | `update` | Kiểm tra lại trong transaction và cập nhật lịch theo ID. Trả 200 với `data.id` giữ nguyên. |
+
+No17 loại trừ lịch đang sửa khi kiểm tra giao tiết, tên lớp và tổng sĩ số. `user_id` lấy từ phiên giáo vụ. No16 tiếp tục áp dụng đủ các kiểm tra khi đăng ký mới.

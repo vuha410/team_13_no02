@@ -40,7 +40,21 @@ class TimetableRegistrationModel
             ->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    public function rooms(array $input, array $subject, ?int $roomId = null): array
+    public function findTimetable(int $id): array
+    {
+        $row = $this->query(
+            'SELECT t.id, t.subject_id, t.class_name, t.student_count, t.classroom_id, t.week_day,
+                    t.start_lesson, t.end_lesson, c.building_id
+             FROM timetables t JOIN classrooms c ON c.id = t.classroom_id WHERE t.id = ?',
+            [$id]
+        )->fetch();
+        if ($row === false) {
+            throw new ApiException(404, 'Không tìm thấy lịch học.');
+        }
+        return $row;
+    }
+
+    public function rooms(array $input, array $subject, ?int $roomId = null, ?int $timetableId = null): array
     {
         $params = [$input['student_count'], $subject['id'], $input['week_day'],
             $subject['semester_code'], $subject['school_year_code'], $input['end_lesson'], $input['start_lesson']];
@@ -56,8 +70,12 @@ class TimetableRegistrationModel
                     SELECT 1 FROM timetables t JOIN subjects s ON s.id = t.subject_id
                     WHERE t.classroom_id = c.id AND t.week_day = ?
                     AND s.semester_code = ? AND s.school_year_code = ?
-                    AND t.start_lesson <= ? AND t.end_lesson >= ?
-                )';
+                    AND t.start_lesson <= ? AND t.end_lesson >= ?';
+        if ($timetableId !== null) {
+            $sql .= ' AND t.id <> ?';
+            $params[] = $timetableId;
+        }
+        $sql .= ')';
         if ($input['building_id'] !== null) {
             $sql .= ' AND c.building_id = ?';
             $params[] = $input['building_id'];
@@ -88,7 +106,7 @@ class TimetableRegistrationModel
         return array_values($rooms);
     }
 
-    public function collectSubjectErrors(array $input, array &$errors): ?array
+    public function collectSubjectErrors(array $input, array &$errors, ?int $timetableId = null): ?array
     {
         if ($input['subject_id'] === null) {
             return null;
@@ -101,11 +119,14 @@ class TimetableRegistrationModel
         if (isset($errors['class_name'], $errors['student_count'])) {
             return $subject;
         }
-        $totals = $this->query(
-            'SELECT COALESCE(SUM(student_count), 0) AS enrolled, COUNT(CASE WHEN class_name = ? THEN 1 END) AS duplicate
-             FROM timetables WHERE subject_id = ?',
-            [isset($errors['class_name']) ? null : $input['class_name'], $subject['id']]
-        )->fetch();
+        $sql = 'SELECT COALESCE(SUM(student_count), 0) AS enrolled, COUNT(CASE WHEN class_name = ? THEN 1 END) AS duplicate
+                FROM timetables WHERE subject_id = ?';
+        $params = [isset($errors['class_name']) ? null : $input['class_name'], $subject['id']];
+        if ($timetableId !== null) {
+            $sql .= ' AND id <> ?';
+            $params[] = $timetableId;
+        }
+        $totals = $this->query($sql, $params)->fetch();
         if (!isset($errors['class_name']) && $totals['duplicate'] > 0) {
             $errors['class_name'] = 'Tên lớp môn học đã tồn tại trong môn học này.';
         }
@@ -115,13 +136,13 @@ class TimetableRegistrationModel
         return $subject;
     }
 
-    private function validateRegistration(array $input): array
+    private function validateRegistration(array $input, ?int $timetableId = null): array
     {
         $errors = [];
-        $subject = $this->collectSubjectErrors($input, $errors);
+        $subject = $this->collectSubjectErrors($input, $errors, $timetableId);
         $room = null;
         if ($subject !== null) {
-            $room = $this->rooms($input, $subject, $input['classroom_id'])[0] ?? null;
+            $room = $this->rooms($input, $subject, $input['classroom_id'], $timetableId)[0] ?? null;
             if ($room === null) {
                 $number = $this->query('SELECT room_no FROM classrooms WHERE id = ?', [$input['classroom_id']])->fetchColumn();
                 $errors['classroom_id'] = $number === false ? 'Hãy tìm và chọn phòng học.'
@@ -134,12 +155,22 @@ class TimetableRegistrationModel
         return $room;
     }
 
-    public function confirm(array $input): array
+    public function confirm(array $input, ?int $timetableId = null): array
     {
-        return $this->validateRegistration($input);
+        return $this->validateRegistration($input, $timetableId);
     }
 
     public function register(array $input, int $userId): int
+    {
+        return $this->save($input, $userId, null);
+    }
+
+    public function update(array $input, int $userId, int $id): void
+    {
+        $this->save($input, $userId, $id);
+    }
+
+    private function save(array $input, int $userId, ?int $timetableId): int
     {
         $this->db->beginTransaction();
         try {
@@ -147,15 +178,30 @@ class TimetableRegistrationModel
             // for one subject and allocation of one room must be serialized.
             $this->query('SELECT id FROM subjects WHERE id = ? FOR UPDATE', [$input['subject_id']])->fetchColumn();
             $this->query('SELECT id FROM classrooms WHERE id = ? FOR UPDATE', [$input['classroom_id']])->fetchColumn();
-            $this->validateRegistration($input);
-            $this->query(
-                'INSERT INTO timetables
-                    (subject_id, class_name, student_count, classroom_id, week_day, start_lesson, end_lesson, user_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [$input['subject_id'], $input['class_name'], $input['student_count'], $input['classroom_id'],
-                    $input['week_day'], $input['start_lesson'], $input['end_lesson'], $userId]
-            );
-            $id = (int) $this->db->lastInsertId();
+            if ($timetableId !== null &&
+                $this->query('SELECT id FROM timetables WHERE id = ? FOR UPDATE', [$timetableId])->fetchColumn() === false) {
+                throw new ApiException(404, 'Không tìm thấy lịch học.');
+            }
+            $this->validateRegistration($input, $timetableId);
+            $values = [$input['subject_id'], $input['class_name'], $input['student_count'], $input['classroom_id'],
+                $input['week_day'], $input['start_lesson'], $input['end_lesson'], $userId];
+            if ($timetableId === null) {
+                $this->query(
+                    'INSERT INTO timetables
+                        (subject_id, class_name, student_count, classroom_id, week_day, start_lesson, end_lesson, user_id)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    $values
+                );
+                $id = (int) $this->db->lastInsertId();
+            } else {
+                $values[] = $timetableId;
+                $this->query(
+                    'UPDATE timetables SET subject_id = ?, class_name = ?, student_count = ?, classroom_id = ?,
+                        week_day = ?, start_lesson = ?, end_lesson = ?, user_id = ? WHERE id = ?',
+                    $values
+                );
+                $id = $timetableId;
+            }
             $this->db->commit();
             return $id;
         } catch (Throwable $exception) {
