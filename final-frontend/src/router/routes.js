@@ -69,6 +69,12 @@ export const routes = [
         meta: { role: 'admin', loginOnDenied: true },
         beforeEnter: (to) => (to.params.id ? true : { name: 'admin-subjects' }),
       },
+      {
+        path: 'users',
+        name: 'admin-users',
+        component: () => import('@/views/admin/UserListView.vue'),
+        meta: { loginOnDenied: true },
+      },
     ],
   },
   {

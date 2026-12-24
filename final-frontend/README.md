@@ -63,6 +63,7 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/admin/subjects` | `admin` | `views/admin/SubjectListView.vue` (tìm kiếm, lọc, phân trang và xóa môn học) |
 | `/admin/subjects/register` | `admin` | `views/admin/SubjectRegisterView.vue` (đăng ký môn học mới) |
 | `/admin/subjects/edit/:id?` | `admin` | `views/admin/SubjectRegisterView.vue` (sửa thông tin môn học theo `id`; thiếu `id` chuyển về `/admin/subjects`) |
+| `/admin/users` | `admin` | `views/admin/UserListView.vue` (No11: tìm user, khóa / mở khóa, xóa, reset mật khẩu, bấm avatar xem ảnh lớn) |
 | `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
 | `/activate?token=...` | Mọi người | `views/auth/ActivateView.vue` (mở từ email kích hoạt, gọi API một lần khi mở trang) |
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |

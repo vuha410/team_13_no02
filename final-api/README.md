@@ -250,6 +250,29 @@ Hàm `format_subject_label()` trong `final-api/app/common/subject_label.php` nh�
 
 API trả HTTP 401 nếu thiếu phiên hợp lệ hoặc giáo vụ đã bị khóa, 422 nếu phiên hợp lệ nhưng thiếu hoặc sai `type`, và 405 cho POST. API đăng nhập thuộc Issue #6. API danh sách môn và việc dùng nhãn ghép trong No15–No17 thuộc T4.
 
+## API quản lý user (`controller/user_management.php`)
+
+Chỉ admin gọi được (`require_admin()`): chưa đăng nhập nhận 401, giáo vụ nhận 403. Không cần body, tham số nằm trên URL.
+
+| Gọi | Kết quả |
+|---|---|
+| `GET ?status=&keyword=&reset_requested=1&page=1&per_page=10` | Tìm user. `status` là `0` / `1` / `2`, bỏ trống để lấy tất cả. `keyword` tìm gần đúng trên email hoặc tên, tối đa 100 ký tự. `reset_requested=1` chỉ lấy user đang yêu cầu reset. `per_page` là 10 hoặc 20. Sắp theo `created` mới nhất. `data.items` gồm `id`, `email`, `name`, `avatar` (tên tệp hoặc rỗng), `status`, `reset_requested`, `created` (`Y-m-d H:i`). `data.pagination` giống các API danh sách khác |
+| `POST ?action=lock&id=` | Đổi `status` 1 → 2. Trả “Đã khóa tài khoản {email}.” |
+| `POST ?action=unlock&id=` | Đổi `status` 2 → 1. Trả “Đã mở khóa tài khoản {email}.” |
+| `POST ?action=reset&id=` | Cấp mật khẩu mới qua email. Trả “Đã gửi mật khẩu mới tới {email}.” |
+| `DELETE ?id=` | Xóa user và tệp `web/avatar/{avatar}`. Trả “Đã xóa tài khoản {email}.” |
+
+| HTTP | Khi nào |
+|---|---|
+| 404 | Không có user với `id` đó |
+| 409 | Khóa / mở khóa khi trạng thái đã khác (ví dụ admin khác vừa xử lý, hoặc user chưa kích hoạt). Reset khi `reset_requested` đã về 0 |
+| 422 | Sai tham số, sai `action`, hoặc xóa user đã xếp lớp: “Tài khoản đã xếp lớp trong thời khóa biểu nên không thể xóa. Hãy khóa tài khoản.” |
+| 500 | Reset gửi email thất bại: “Không gửi được email, vui lòng thử lại.” |
+
+- Khóa và mở khóa dùng `UPDATE … WHERE id = ? AND status = <trạng thái cũ>`, nên hai admin bấm cùng lúc thì chỉ một người đổi được. User bị khóa mất quyền ngay ở request kế tiếp, vì `current_user()` đọc lại `users.status` mỗi lần.
+- Xóa dựa vào khóa ngoại `timetables.user_id` (`ON DELETE RESTRICT`), nên user đã xếp lịch không bị xóa, kể cả khi có lịch mới được thêm cùng lúc.
+- Reset: sinh mật khẩu 10 ký tự gồm chữ hoa, chữ thường và số bằng `random_int()`, có ít nhất một ký tự mỗi loại. Trong một transaction: `UPDATE users SET password = password_hash(...), reset_requested = 0 WHERE id = ? AND reset_requested = 1`, rồi gửi mẫu `new_password_mail()`. Gửi được thì commit. Gửi lỗi thì rollback (giữ mật khẩu cũ và cờ yêu cầu) và ghi log `[user_management]` không kèm email hay mật khẩu. Hai admin reset cùng lúc: yêu cầu sau chờ khóa dòng rồi nhận 409. Mật khẩu gốc không lưu DB, không ghi log, không trả về cho admin.
+
 ## API kích hoạt tài khoản (`controller/activation.php`)
 
 `POST /app/controller/activation.php`, body `{"token": "..."}`. Không cần đăng nhập. Chỉ nhận `POST`, để bộ quét thư tự mở liên kết bằng `GET` không làm mất token.
