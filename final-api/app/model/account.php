@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Account queries for login and forgotten passwords. The model only queries the database; it does not
+// Account queries for login, registration, activation and forgotten passwords. The model only queries the database; it does not
 // read $_GET/$_POST, touch the session or output JSON.
 class AccountModel
 {
@@ -45,6 +45,65 @@ class AccountModel
         );
         $statement->execute(['token' => $token]);
         return $statement->fetch() !== false;
+    }
+
+    /**
+     * True when the email belongs to an account that blocks a new registration (No12).
+     * An inactive account registered more than a day ago does not block it.
+     */
+    public function isEmailRegistered(string $email): bool
+    {
+        $statement = $this->db->prepare(
+            'SELECT 1 FROM users WHERE email = :email'
+            . ' AND NOT (status = 0 AND created < NOW() - INTERVAL 1 DAY) LIMIT 1'
+        );
+        $statement->execute(['email' => $email]);
+        return $statement->fetch() !== false;
+    }
+
+    /**
+     * Lock the account that uses this email, if any, for the registration transaction.
+     * `stale` is 1 for an inactive account registered more than a day ago.
+     */
+    public function lockUserByEmail(string $email): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, avatar, (status = 0 AND created < NOW() - INTERVAL 1 DAY) AS stale'
+            . ' FROM users WHERE email = :email FOR UPDATE'
+        );
+        $statement->execute(['email' => $email]);
+        $row = $statement->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function deleteUser(int $id): void
+    {
+        $this->db->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $id]);
+    }
+
+    /**
+     * Insert an inactive account (No12). The token expires 24 hours from now by the
+     * MySQL clock, the same clock activation compares with.
+     */
+    public function createInactiveUser(
+        string $email,
+        #[\SensitiveParameter] string $passwordHash,
+        string $name,
+        string $avatar,
+        #[\SensitiveParameter] string $token
+    ): int {
+        $statement = $this->db->prepare(
+            'INSERT INTO users (email, password, name, avatar, status, activation_token, token_expired)'
+            . ' VALUES (:email, :password, :name, :avatar, 0, :token, NOW() + INTERVAL 24 HOUR)'
+        );
+        $statement->execute([
+            'email' => $email,
+            'password' => $passwordHash,
+            'name' => $name,
+            'avatar' => $avatar,
+            'token' => $token,
+        ]);
+        return (int) $this->db->lastInsertId();
     }
 
     /** Find an activated admin (actived_flag = 1) by login_id. */

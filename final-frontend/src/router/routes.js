@@ -21,6 +21,8 @@ export const routes = [
   { path: '/', name: 'root', component: Empty },
   { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
   { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView, meta: { guestOnly: true } },
+  // No12. A signed-in account goes to its home page: the profile screen (No14) is not built yet.
+  { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue'), meta: { guestOnly: true } },
   {
     path: '/admin',
     component: MainLayout,
