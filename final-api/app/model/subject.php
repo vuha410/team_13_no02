@@ -275,6 +275,141 @@ function create_subject(PDO $pdo, array $data): array
 }
 
 /**
+ * Collect schedule-compatibility validation errors when updating a subject.
+ *
+ * Checks:
+ * 1. student_count cannot be lowered below total students already scheduled in timetables.
+ * 2. Changing school_year_code or semester_code cannot create a classroom/day/lesson collision
+ *    with another subject's scheduled class in the target year/semester.
+ *
+ * @param array{school_year_code: string, semester_code: string} $currentSubject
+ * @param array{student_count: int, school_year_code: string, semester_code: string} $data
+ * @return array<string, string>
+ */
+function collect_subject_schedule_errors(
+    PDO $pdo,
+    int $subjectId,
+    array $currentSubject,
+    array $data
+): array {
+    $errors = [];
+
+    $sumStmt = $pdo->prepare(
+        'SELECT COALESCE(SUM(student_count), 0) FROM timetables WHERE subject_id = :subject_id'
+    );
+    $sumStmt->execute(['subject_id' => $subjectId]);
+    $scheduledStudents = (int) $sumStmt->fetchColumn();
+
+    if ((int) $data['student_count'] < $scheduledStudents) {
+        $errors['student_count'] = sprintf(
+            'Số sinh viên không được nhỏ hơn tổng sĩ số đã xếp lịch (%d).',
+            $scheduledStudents
+        );
+    }
+
+    $yearChanged = $data['school_year_code'] !== (string) $currentSubject['school_year_code'];
+    $semesterChanged = $data['semester_code'] !== (string) $currentSubject['semester_code'];
+
+    if ($yearChanged || $semesterChanged) {
+        $conflictStmt = $pdo->prepare(
+            'SELECT t1.class_name, c.room_no, t1.week_day, t1.start_lesson, t1.end_lesson, '
+            . 't2.class_name AS conflict_class_name '
+            . 'FROM timetables t1 '
+            . 'INNER JOIN classrooms c ON c.id = t1.classroom_id '
+            . 'INNER JOIN timetables t2 '
+            . '    ON t2.classroom_id = t1.classroom_id '
+            . '    AND t2.week_day = t1.week_day '
+            . '    AND t2.subject_id <> t1.subject_id '
+            . '    AND t2.start_lesson <= t1.end_lesson '
+            . '    AND t2.end_lesson >= t1.start_lesson '
+            . 'INNER JOIN subjects s2 '
+            . '    ON s2.id = t2.subject_id '
+            . '    AND s2.school_year_code = :school_year_code '
+            . '    AND s2.semester_code = :semester_code '
+            . 'WHERE t1.subject_id = :subject_id '
+            . 'ORDER BY t1.id ASC, t2.id ASC '
+            . 'LIMIT 1'
+        );
+        $conflictStmt->execute([
+            'subject_id' => $subjectId,
+            'school_year_code' => $data['school_year_code'],
+            'semester_code' => $data['semester_code'],
+        ]);
+        $conflict = $conflictStmt->fetch();
+
+        if ($conflict !== false) {
+            $targetLabel = match (true) {
+                $yearChanged && $semesterChanged => 'năm học/kỳ học',
+                $yearChanged => 'năm học',
+                default => 'kỳ học',
+            };
+            $conflictMessage = sprintf(
+                'Không thể đổi %s vì lớp %s bị trùng phòng %s (Thứ %d, tiết %d–%d) với lớp %s.',
+                $targetLabel,
+                (string) $conflict['class_name'],
+                (string) $conflict['room_no'],
+                (int) $conflict['week_day'],
+                (int) $conflict['start_lesson'],
+                (int) $conflict['end_lesson'],
+                (string) $conflict['conflict_class_name']
+            );
+            if ($yearChanged) {
+                $errors['school_year_code'] = $conflictMessage;
+            }
+            if ($semesterChanged) {
+                $errors['semester_code'] = $conflictMessage;
+            }
+        }
+    }
+
+    return $errors;
+}
+
+/**
+ * Throw a 422 ApiException if updating a subject conflicts with existing timetables.
+ *
+ * @param array{school_year_code: string, semester_code: string} $currentSubject
+ * @param array{student_count: int, school_year_code: string, semester_code: string} $data
+ */
+function assert_subject_schedule_compatible(
+    PDO $pdo,
+    int $subjectId,
+    array $currentSubject,
+    array $data
+): void {
+    $errors = collect_subject_schedule_errors($pdo, $subjectId, $currentSubject, $data);
+    if ($errors !== []) {
+        throw new ApiException(422, reset($errors), $errors);
+    }
+}
+
+/**
+ * Lock all classrooms currently used by a subject in ascending ID order to match
+ * timetable_registration.php's lock order (subjects -> classrooms).
+ */
+function lock_subject_classrooms(PDO $pdo, int $subjectId): void
+{
+    $classroomStmt = $pdo->prepare(
+        'SELECT DISTINCT classroom_id FROM timetables WHERE subject_id = :subject_id ORDER BY classroom_id ASC'
+    );
+    $classroomStmt->execute(['subject_id' => $subjectId]);
+    $classroomIds = array_map('intval', $classroomStmt->fetchAll(PDO::FETCH_COLUMN));
+
+    if ($classroomIds === []) {
+        return;
+    }
+
+    $placeholders = implode(', ', array_fill(0, count($classroomIds), '?'));
+    $lockRoomsStmt = $pdo->prepare(
+        "SELECT id FROM classrooms WHERE id IN ($placeholders) ORDER BY id ASC FOR UPDATE"
+    );
+    foreach ($classroomIds as $index => $classroomId) {
+        $lockRoomsStmt->bindValue($index + 1, $classroomId, PDO::PARAM_INT);
+    }
+    $lockRoomsStmt->execute();
+}
+
+/**
  * Update a subject and replace its subject_devices mappings inside a single database transaction.
  *
  * @param array{
@@ -296,12 +431,19 @@ function update_subject(PDO $pdo, int $id, array $data): array
     $pdo->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     $pdo->beginTransaction();
     try {
-        $lockStmt = $pdo->prepare('SELECT id FROM subjects WHERE id = :id FOR UPDATE');
+        // Match timetable_registration.php's lock order: subjects first, then classrooms (id ASC).
+        $lockStmt = $pdo->prepare(
+            'SELECT id, school_year_code, semester_code FROM subjects WHERE id = :id FOR UPDATE'
+        );
         $lockStmt->execute(['id' => $id]);
-        if ($lockStmt->fetch() === false) {
+        $currentSubject = $lockStmt->fetch();
+        if ($currentSubject === false) {
             $pdo->rollBack();
             throw new ApiException(404, 'Không tìm thấy môn học.');
         }
+
+        lock_subject_classrooms($pdo, $id);
+        assert_subject_schedule_compatible($pdo, $id, $currentSubject, $data);
 
         $updateSubjectStmt = $pdo->prepare(
             'UPDATE subjects '

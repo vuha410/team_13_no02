@@ -408,7 +408,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     if ($method === 'PUT') {
         $id = require_subject_id($_GET['id'] ?? null);
         $pdo = db();
-        if (find_subject_by_id($pdo, $id) === null) {
+        $existing = find_subject_by_id($pdo, $id);
+        if ($existing === null) {
             throw new ApiException(404, 'Không tìm thấy môn học.');
         }
 
@@ -418,6 +419,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
         }
 
         $validated = parse_subject_input(read_json_body(), $pdo);
+        assert_subject_schedule_compatible($pdo, $id, $existing, $validated);
 
         if ($action === 'confirm') {
             json_response(true, 'Dữ liệu hợp lệ.');
