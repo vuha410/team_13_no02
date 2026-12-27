@@ -1,8 +1,8 @@
 # Nghiệm thu T4 · Issue #41
 
-Kiểm thử ngày 24/12/2026 trên [main tại a0bb54b](https://github.com/vuha410/team_13_no02/commit/a0bb54b9f05f64204e7149f72574a225fccad180), gồm cả hồi quy T2. Dùng Chromium, Vue 3.5.47, Node 26.14.0 LTS, npm 11.19.1, PHP 8.6.1 (mốc 8.6.0), MySQL 8.4.13 riêng. PHP có PDO, pdo_mysql, mbstring, ctype, session, fileinfo và openssl.
+Đợt đầu ngày 24/12/2026 trên [main tại a0bb54b](https://github.com/vuha410/team_13_no02/commit/a0bb54b9f05f64204e7149f72574a225fccad180), gồm cả hồi quy T2. Dùng Chromium, Vue 3.5.47, Node 26.14.0 LTS, npm 11.19.1, PHP 8.6.1 (mốc 8.6.0), MySQL 8.4.13 riêng. PHP có PDO, pdo_mysql, mbstring, ctype, session, fileinfo và openssl.
 
-PASS là ca đã chạy đạt yêu cầu, FAIL là ca đã chạy sai kết quả, BLOCKED là thiếu điều kiện chạy, NOT RUN là chưa chạy. Các dòng ghi API dùng PHP và MySQL trực tiếp. Các dòng ghi Vue đi qua giao diện thật. Không có cấu hình SMTP được cấp cho lần chạy này.
+PASS là ca đã chạy đạt yêu cầu, FAIL là ca đã chạy sai kết quả, BLOCKED là thiếu điều kiện chạy, NOT RUN là chưa chạy. Các dòng ghi API dùng PHP và MySQL trực tiếp. Các dòng ghi Vue đi qua giao diện thật. Đợt đầu kiểm tra lỗi gửi khi thiếu SMTP. Hai ca gửi thành công do Thắng chạy bổ sung trên cùng bản mã nguồn.
 
 ## A · Nguyễn Văn Thắng
 
@@ -17,8 +17,10 @@ PASS là ca đã chạy đạt yêu cầu, FAIL là ca đã chạy sai kết qu�
 | No11 | Xóa user | Chặn người đã xếp lịch | User mẫu 422, user thử chưa xếp lịch 200 | PASS | #53 |
 | No1 | API quên mật khẩu trong cùng phiên | Tối đa 5 lần trong 10 phút | 5 lần 200, lần 6 trả 429 | PASS | #44 |
 | No11 | Admin reset khi thiếu SMTP | Giữ mật khẩu và yêu cầu | 500, hash không đổi, cờ vẫn bằng 1 | PASS | #53 |
-| No12–13 | Đăng ký thành công và kích hoạt từ hộp thư | Nhận thư và đăng nhập sau kích hoạt | Thiếu SMTP và hộp thư thử được phép | BLOCKED | #43, #52 |
-| No11–12 | Hai yêu cầu đăng ký cùng email hoặc reset cùng cờ khi gửi thành công | Mỗi cặp chỉ ghi một lần và gửi một thư | Chưa thể kiểm tra gửi thành công trên bản ghép | BLOCKED | #52, #53 |
+| No12–13 | Vue đăng ký có PNG, kích hoạt qua Gmail | Nhận thư, liên kết chỉ dùng một lần | Xác nhận 200, tạo 201. Đăng nhập trước/sau 403/200. MySQL đổi trạng thái 0 → 1, xóa token và hạn. Dùng lại trả 404 | PASS | [Thắng][A] |
+| No11–12 | Đăng ký và reset đồng thời | Mỗi tài khoản nhận đúng một thư cho mỗi thao tác thành công | Cùng email có 1 lần 201, 5 lần 422, 1 dòng DB và 1 ảnh. Hai email khác nhau đều 201. Bốn Admin reset nhận 1 lần 200, 3 lần 409. Hash đổi, cờ về 0, mật khẩu cũ 401, mật khẩu mới đăng nhập được | PASS | [Thắng][A] |
+
+[Thắng kiểm thử lại][A] trên `a0bb54b` với PHP 8.6 (6 worker), MySQL 8.4 riêng, Vite, Chromium và SMTP Gmail thật. Hộp thư nhận đúng 4 thư kích hoạt và 1 thư mật khẩu mới.
 
 ## B · Trần Văn Duy
 
@@ -28,6 +30,23 @@ PASS là ca đã chạy đạt yêu cầu, FAIL là ca đã chạy sai kết qu�
 | No8–10 | Vue tạo môn, sửa lại, đổi giáo viên, API tìm theo từ khóa, năm và kỳ | Lưu đúng thông tin và thiết bị | Kỳ 1 năm 2026–2027, trắc nghiệm, 80 sinh viên, yêu cầu Máy chiếu. DB ghi giáo viên mới | PASS | #49, #50, #54 |
 | No5, No8 | Xóa phòng và môn trước/sau xóa lịch | Chặn khi còn lớp | API trả 422 cả hai, Vue xóa được sau khi gỡ lịch, API trả 200 | PASS | #17, #49 |
 | No5–10 | API xác nhận trống, phân trang với dữ liệu tạm | Báo lỗi, chỉ nhận 10 hoặc 20 dòng | Trống và 11 dòng trả 422. Trang 10 dòng tách phòng 10+5, môn 10+4. Trang 20 trả đủ 15 và 14 | PASS | #33–36 |
+
+[Duy xác nhận bốn dòng trên][B] tại `a0bb54b`. Lần bổ sung dùng PHP 8.0.30 và MariaDB 10.4.32, chỉ đổi collation thành `utf8mb4_unicode_ci` trên bản SQL thử riêng. Duy đối chiếu Vue bằng cách đọc mã.
+
+### Hồi quy khi sửa dữ liệu đã có lịch
+
+Theo [đề nghị trên PR #55][R], chạy API ngày 27/12/2026 với PHP 8.6.1 và MySQL 8.4.13 riêng. Mã PHP và SQL tại `636db72` giống `a0bb54b`. Mỗi ca bắt đầu từ WEB-01 của môn 1, 30 sinh viên, A101, thứ 2 tiết 1–3, HK1 năm 2026–2027. Hai mã HTTP lần lượt là xác nhận và cập nhật. Đã hoàn nguyên sau mỗi ca.
+
+| Mã | Kiểm tra | Mong đợi | Thực tế | Trạng thái | Đối chiếu |
+|---|---|---|---|---|---|
+| No7 | A101 từ 60 xuống 29 chỗ | Không đề xuất cho lớp mới 30 người | 200/200, DB ghi 29, lịch cũ còn 30 người, A101 bị loại | PASS | No16 §1.2 |
+| No7 | Bỏ Khả dụng | Giữ lịch cũ và loại khỏi đề xuất | 200/200, cờ về 0, lịch không đổi, A101 bị loại | PASS | No7 §1, #33 |
+| No7 | Bỏ máy chiếu mà môn yêu cầu | Không đề xuất cho môn cần máy chiếu | 200/200, DB chỉ còn điều hòa, lịch không đổi, A101 bị loại | PASS | No16 §1.2 |
+| No10 | Giảm giới hạn môn từ 60 xuống 29 | Tổng đã xếp không vượt giới hạn | 200/200, DB ghi 29 trong khi tổng là 30 | FAIL | [Lỗi 1](known-issues.md#loi-1) |
+| No10 | Đổi HK1 sang HK2 cùng năm | Không giao tiết với lớp HK2 tại A101 thứ 2 tiết 3–5 | 200/200, DB ghi HK2, hai lớp dùng chung tiết 3 | FAIL | [Lỗi 2](known-issues.md#loi-2) |
+| No10 | Đổi mã năm 2026 sang 2027 cùng HK1 | Không giao tiết với lớp năm 2027 tại A101 thứ 2 tiết 3–5 | 200/200, DB ghi 2027, hai lớp dùng chung tiết 3 | FAIL | [Lỗi 2](known-issues.md#loi-2) |
+
+No7 dùng truy vấn phòng cho môn 1, 30 người, thứ 4 tiết 1–3. Trước khi sửa có A101, sau từng thay đổi danh sách rỗng. Với sức chứa và thiết bị, PASS chỉ tính cho quy tắc đề xuất. Đề chưa quy định xử lý lớp cũ trong hai trường hợp này.
 
 ## C · Vũ Thị Hà
 
@@ -48,14 +67,21 @@ PASS là ca đã chạy đạt yêu cầu, FAIL là ca đã chạy sai kết qu�
 
 ## Bằng chứng kế thừa
 
-Các kết quả sau do tác giả PR ghi nhận trước khi tích hợp. Chưa chạy lại gửi thư thật ở a0bb54b.
+Các kết quả sau do tác giả PR ghi nhận trước khi tích hợp. Kết quả SMTP trên bản tích hợp được ghi riêng ở phần A.
 
 - [PR #43](https://github.com/vuha410/team_13_no02/pull/43), `a0477cb` — Gmail nhận hai mẫu thư dùng chung.
 - [PR #52](https://github.com/vuha410/team_13_no02/pull/52), `774ea9d` — thư kích hoạt thật, đăng nhập trước và sau kích hoạt, dùng lại liên kết. Thử đăng ký đồng thời dùng SMTP giả.
 - [PR #53](https://github.com/vuha410/team_13_no02/pull/53), bản thử `6f27dc0`, HEAD `4b4be0a` — Gmail nhận mật khẩu mới, hash thay đổi và cờ về 0. Thử reset đồng thời dùng SMTP giả.
 
-## Chờ xác nhận
+## Tổng hợp và xác nhận
 
-- [ ] Thắng xác nhận phần A, đối chiếu thư thật và các ca đồng thời với bằng chứng trên.
-- [ ] Duy xác nhận phần B và hồi quy phòng, môn khi đã có lịch.
+27 mục ban đầu đều PASS. Sáu ca bổ sung có 3 PASS và 3 FAIL. Tổng 33 mục gồm 30 PASS, 3 FAIL, 0 BLOCKED và 0 NOT RUN.
+
+- [x] [Thắng xác nhận phần A][A], gồm gửi thư thật và các ca đồng thời.
+- [x] [Duy xác nhận bốn dòng ban đầu của phần B][B].
+- [ ] Đối chiếu với Duy về hồi quy sửa phòng, môn đã có lịch và chốt cách xử lý hai lỗi No10.
 - [ ] Hà đối chiếu phần C, kết quả demo và [lỗi còn lại](known-issues.md) trước khi chốt #41.
+
+[A]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8038285628
+[B]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8059023240
+[R]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8059878570
