@@ -23,7 +23,8 @@ function form_text(array $input, string $key): string
 /** The trimmed display name. Adds the field error, if any, to $errors. */
 function display_name(array $input, array &$errors): string
 {
-    $name = mb_trim(form_text($input, 'name'));
+    // The same characters as mb_trim(), which needs PHP 8.4: some of the team run PHP 8.0.
+    $name = preg_replace('/^[\s\p{Z}\x{85}\x{180E}]+|[\s\p{Z}\x{85}\x{180E}]+$/uD', '', form_text($input, 'name'));
     if ($name === '') {
         $errors['name'] = 'Hãy nhập tên hiển thị.';
     } elseif (mb_strlen($name, 'UTF-8') > 50) {
