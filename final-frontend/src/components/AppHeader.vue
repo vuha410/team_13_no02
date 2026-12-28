@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { auth, logout } from '@/services/auth'
 import { getApiBaseUrl } from '@/services/api'
@@ -26,6 +26,9 @@ const avatarUrl = computed(() => {
   }
   return `${getApiBaseUrl()}/web/avatar/${encodeURIComponent(file)}`
 })
+
+// A new avatar from the profile screen gets its own chance to load.
+watch(() => account.value?.avatar, () => { avatarFailed.value = false })
 
 const menuItems = computed(() => (account.value ? MENU[account.value.role] ?? [] : []))
 const hasRoute = (path) => router.getRoutes().some((route) => route.path === path)

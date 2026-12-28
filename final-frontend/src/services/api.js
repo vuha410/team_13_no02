@@ -40,6 +40,21 @@ export class ApiError extends Error {
   }
 }
 
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024
+
+/**
+ * True when a request failed because the avatar is larger than the whole body PHP accepts
+ * (post_max_size). `php -S` answers 413 before the API runs, so the response has no CORS
+ * headers and the browser reports a network error instead of the status.
+ *
+ * @param {*} err
+ * @param {File|null} file
+ * @returns {boolean}
+ */
+export function isAvatarTooLarge(err, file) {
+  return err instanceof ApiError && Boolean(file) && file.size > AVATAR_MAX_BYTES && (err.status === 413 || err.isNetworkError)
+}
+
 /**
  * Register a global callback invoked when an authentication/authorization error occurs.
  * Useful for wiring Vue Router redirects to Login without coupling api.js to the router.

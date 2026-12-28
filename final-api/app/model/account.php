@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Account queries for login, registration, activation and forgotten passwords. The model only queries the database; it does not
+// Account queries for login, registration, activation, forgotten passwords and the profile. The model only queries the database; it does not
 // read $_GET/$_POST, touch the session or output JSON.
 class AccountModel
 {
@@ -134,5 +134,31 @@ class AccountModel
             'UPDATE users SET reset_requested = 1, reset_requested_at = NOW() WHERE email = :email AND status = 1'
         );
         $statement->execute(['email' => $email]);
+    }
+
+    /**
+     * Lock an active user for a profile change (No14), so changes from two devices and an
+     * admin reset happen one after another. Null when the account is gone or not active.
+     */
+    public function lockActiveUser(int $id): ?array
+    {
+        $statement = $this->db->prepare(
+            'SELECT id, email, password, name, avatar FROM users WHERE id = :id AND status = 1 FOR UPDATE'
+        );
+        $statement->execute(['id' => $id]);
+        $row = $statement->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function updateProfile(int $id, string $name, ?string $avatar): void
+    {
+        $this->db->prepare('UPDATE users SET name = :name, avatar = :avatar WHERE id = :id')
+            ->execute(['name' => $name, 'avatar' => $avatar, 'id' => $id]);
+    }
+
+    public function updatePassword(int $id, #[\SensitiveParameter] string $passwordHash): void
+    {
+        $this->db->prepare('UPDATE users SET password = :password WHERE id = :id')
+            ->execute(['password' => $passwordHash, 'id' => $id]);
     }
 }

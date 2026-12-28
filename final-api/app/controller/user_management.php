@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../common/auth.php';
+require_once __DIR__ . '/../common/account_form.php';
 require_once __DIR__ . '/../common/mail.php';
 require_once __DIR__ . '/../common/mail_templates.php';
 require_once __DIR__ . '/common.php';
@@ -79,7 +80,7 @@ class UserManagementController
         if (!$deleted) {
             throw new ApiException(404, 'Không tìm thấy tài khoản.');
         }
-        $this->removeAvatar($user['avatar']);
+        remove_avatar($this->avatarDir, $user['avatar']);
         json_response(true, 'Đã xóa tài khoản ' . $user['email'] . '.');
     }
 
@@ -116,14 +117,6 @@ class UserManagementController
     private function user(int $id): array
     {
         return $this->model->find($id) ?? throw new ApiException(404, 'Không tìm thấy tài khoản.');
-    }
-
-    private function removeAvatar(string $name): void
-    {
-        $path = $this->avatarDir . '/' . basename($name);
-        if ($name !== '' && is_file($path) && !unlink($path)) {
-            error_log('[user_management] Cannot delete an avatar file.');
-        }
     }
 }
 
