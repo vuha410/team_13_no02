@@ -35,18 +35,26 @@ PASS là ca đã chạy đạt yêu cầu, FAIL là ca đã chạy sai kết qu�
 
 ### Hồi quy khi sửa dữ liệu đã có lịch
 
-Theo [đề nghị trên PR #55][R], chạy API ngày 27/12/2026 với PHP 8.6.1 và MySQL 8.4.13 riêng. Mã PHP và SQL tại `636db72` giống `a0bb54b`. Mỗi ca bắt đầu từ WEB-01 của môn 1, 30 sinh viên, A101, thứ 2 tiết 1–3, HK1 năm 2026–2027. Hai mã HTTP lần lượt là xác nhận và cập nhật. Đã hoàn nguyên sau mỗi ca.
+Theo [đề nghị trên PR #55][R], chạy API ngày 27/12/2026 với PHP 8.6.1 và MySQL 8.4.13 riêng. Mã PHP và SQL tại `636db72` giống `a0bb54b`. Mỗi ca bắt đầu từ WEB-01 của môn 1, 30 sinh viên, A101, thứ 2 tiết 1–3, HK1 năm 2026–2027. Hai mã HTTP lần lượt là xác nhận và cập nhật. Ba ca No7 giữ kết quả đợt đầu. Ba ca No10 dưới đây là kết quả Hà chạy lại sau khi [PR #56][F] vào main tại `cb1324f9513a519f72c9a0447a48474044edc175`.
 
 | Mã | Kiểm tra | Mong đợi | Thực tế | Trạng thái | Đối chiếu |
 |---|---|---|---|---|---|
 | No7 | A101 từ 60 xuống 29 chỗ | Không đề xuất cho lớp mới 30 người | 200/200, DB ghi 29, lịch cũ còn 30 người, A101 bị loại | PASS | No16 §1.2 |
 | No7 | Bỏ Khả dụng | Giữ lịch cũ và loại khỏi đề xuất | 200/200, cờ về 0, lịch không đổi, A101 bị loại | PASS | No7 §1, #33 |
 | No7 | Bỏ máy chiếu mà môn yêu cầu | Không đề xuất cho môn cần máy chiếu | 200/200, DB chỉ còn điều hòa, lịch không đổi, A101 bị loại | PASS | No16 §1.2 |
-| No10 | Giảm giới hạn môn từ 60 xuống 29 | Tổng đã xếp không vượt giới hạn | 200/200, DB ghi 29 trong khi tổng là 30 | FAIL | [Lỗi 1](known-issues.md#loi-1) |
-| No10 | Đổi HK1 sang HK2 cùng năm | Không giao tiết với lớp HK2 tại A101 thứ 2 tiết 3–5 | 200/200, DB ghi HK2, hai lớp dùng chung tiết 3 | FAIL | [Lỗi 2](known-issues.md#loi-2) |
-| No10 | Đổi mã năm 2026 sang 2027 cùng HK1 | Không giao tiết với lớp năm 2027 tại A101 thứ 2 tiết 3–5 | 200/200, DB ghi 2027, hai lớp dùng chung tiết 3 | FAIL | [Lỗi 2](known-issues.md#loi-2) |
+| No10 | Giảm giới hạn môn từ 60 xuống 29 | Tổng đã xếp không vượt giới hạn | 422/422 tại `student_count`. Vue giữ 29, DB giữ giới hạn 60 | PASS | [Lỗi 1](known-issues.md#loi-1) |
+| No10 | Đổi HK1 sang HK2 cùng năm | Không giao tiết với lớp HK2 tại A101 thứ 2 tiết 3–5 | 422/422 tại `semester_code`. Vue giữ HK2 để sửa lại, DB giữ HK1 | PASS | [Lỗi 2](known-issues.md#loi-2) |
+| No10 | Đổi mã năm 2026 sang 2027 cùng HK1 | Không giao tiết với lớp năm 2027 tại A101 thứ 2 tiết 3–5 | 422/422 tại `school_year_code`. Vue giữ 2027 để sửa lại, DB giữ 2026 | PASS | [Lỗi 2](known-issues.md#loi-2) |
 
 No7 dùng truy vấn phòng cho môn 1, 30 người, thứ 4 tiết 1–3. Trước khi sửa có A101, sau từng thay đổi danh sách rỗng. Với sức chứa và thiết bị, PASS chỉ tính cho quy tắc đề xuất. Đề chưa quy định xử lý lớp cũ trong hai trường hợp này.
+
+### Đối chiếu sau PR #56
+
+Hà tự chạy PHP 8.6.0, MySQL 8.4.13 trên DB cô lập import schema/seed, Node 26.14.0, Vue 3.5.47 và Playwright Chromium. Mỗi ca lỗi được thử qua HTTP và qua Vue ở cả xác nhận lẫn cập nhật. Cả ba ca giữ nguyên dữ liệu SQL, hiện lỗi ngay dưới trường, giữ giá trị đã nhập và cho xác nhận lại sau khi sửa. Trong ca Vue cập nhật, điều kiện xung đột được đưa trở lại giữa bước xác nhận và bước lưu.
+
+- Giới hạn bằng 30 hoặc lớn hơn tổng đã xếp hợp lệ. Khoảng 1–3 và 4–5, khác thứ, khác phòng, khác năm hoặc kỳ không bị chặn. Đổi đồng thời năm và kỳ gây giao tiết báo lỗi cả hai trường.
+- Theo [quyết định thiết bị][D], thêm Micro cho môn vẫn giữ nguyên lớp đã xếp và lớp còn hiện trong No15. No16 và No17 loại A101 khỏi đề xuất, từ chối cả xác nhận lẫn lưu nếu gửi ID phòng thiếu thiết bị.
+- [Thắng][V] kiểm thử API/SQL 50/50 và 240 vòng đồng thời tại `f7cfe6bf6716a0088bc0ac3f29a253f38df3fc92`; không ghi sai sĩ số, trùng phòng, deadlock hay HTTP 500. Đã đối chiếu source PHP/Vue, lockfile và SQL tại revision đó với main sau merge, không có khác biệt. Bằng chứng đồng thời được kế thừa. [Formal approval của #56][P].
 
 ## C · Vũ Thị Hà
 
@@ -65,6 +73,14 @@ No7 dùng truy vấn phòng cho môn 1, 30 người, thứ 4 tiết 1–3. Trư�
 | No15 | Vue xóa lịch và dọn dữ liệu demo | Không mất lịch mẫu | Xóa trả 200, lưới kỳ 1 còn WEB-01. Sau dọn còn 2 lịch, 2 môn, 3 phòng, 2 tòa, 2 liên kết thiết bị môn và 4 liên kết thiết bị phòng | PASS | #46, #41 |
 | T4 | Kiểm tra cú pháp và build | Không có lỗi | 30 tệp PHP hợp lệ, npm ci và npm run build thành công | PASS | #41 |
 
+### Hà xác nhận trên bản tích hợp sau #56
+
+- Import lại schema rồi seed trên DB trống. Đối chiếu 11 bảng, 10 khóa ngoại và dữ liệu mẫu. Fixtures của đợt chạy lại chỉ tồn tại trong DB cô lập; đã dọn và xác minh dữ liệu mẫu sau khi nạp lại.
+- Chạy lại danh mục năm, kỳ, thiết bị và nhãn môn; tạo, tìm, sửa và xóa giảng đường qua PHP/MySQL. Giảng đường còn phòng trả 422. Giữ kết quả giao diện No2–4 và phân trang trước đó vì diff từ `a0bb54b` chỉ đổi controller/model No10.
+- Chạy lại No15 lưới và danh sách qua Vue, mở No17 từ cả hai kiểu, sửa lớp và thấy dữ liệu mới trên No15. API No16 xác nhận, đăng ký hợp lệ và No15 xóa lớp thử. API No17 lưu giữ nguyên lịch mà không tự báo trùng, rồi đổi phòng, đổi môn và đổi môn/phòng/thứ/tiết đồng thời, giữ đúng ID và `created`. Khách, Admin và Giáo vụ được kiểm tra lại theo quyền của các route liên quan.
+- Các ca đề xuất phòng, phân trang và ghi đồng thời đã chạy trước đó được kế thừa ở phần không thay đổi. Ca giao tiếp giữa No10 và No15–17 đã chạy lại, gồm yêu cầu thiết bị mới và đối chiếu khóa từ [kết quả của Thắng][V].
+- PHP lint toàn bộ 30 file ngoài vendor, `npm ci`, `npm run build` và `git diff --check` đạt. Đây là xác nhận kỹ thuật trên môi trường thử, phần diễn tập trên máy trình chiếu còn chờ.
+
 ## Bằng chứng kế thừa
 
 Các kết quả sau do tác giả PR ghi nhận trước khi tích hợp. Kết quả SMTP trên bản tích hợp được ghi riêng ở phần A.
@@ -75,13 +91,19 @@ Các kết quả sau do tác giả PR ghi nhận trước khi tích hợp. Kết
 
 ## Tổng hợp và xác nhận
 
-27 mục ban đầu đều PASS. Sáu ca bổ sung có 3 PASS và 3 FAIL. Tổng 33 mục gồm 30 PASS, 3 FAIL, 0 BLOCKED và 0 NOT RUN.
+Tổng 33 mục gồm **33 PASS, 0 FAIL, 0 BLOCKED và 0 NOT RUN**. Giữ đủ 27 mục đợt đầu và 6 ca hồi quy, với ba ca No10 được xác minh lại sau #56.
 
 - [x] [Thắng xác nhận phần A][A], gồm gửi thư thật và các ca đồng thời.
 - [x] [Duy xác nhận bốn dòng ban đầu của phần B][B].
-- [ ] Đối chiếu với Duy về hồi quy sửa phòng, môn đã có lịch và chốt cách xử lý hai lỗi No10.
-- [ ] Hà đối chiếu phần C, kết quả demo và [lỗi còn lại](known-issues.md) trước khi chốt #41.
+- [x] Đối chiếu với Duy, chốt quy tắc thiết bị và xác minh hai lỗi No10 sau [PR #56][F].
+- [x] Hà xác nhận kết quả tích hợp phần C và đối chiếu [hồ sơ xử lý lỗi](known-issues.md).
+- [ ] Thắng và Duy xác nhận nghiệm thu cuối. Hà diễn tập trên máy trình chiếu trước khi chốt #41.
 
 [A]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8038285628
 [B]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8059023240
 [R]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8059878570
+
+[F]: https://github.com/vuha410/team_13_no02/pull/56
+[D]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8123890741
+[V]: https://github.com/vuha410/team_13_no02/pull/56#issuecomment-8138502184
+[P]: https://github.com/vuha410/team_13_no02/pull/56#pullrequestreview-6530709502
