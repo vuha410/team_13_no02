@@ -79,7 +79,7 @@ Hà tự chạy PHP 8.6.0, MySQL 8.4.13 trên DB cô lập import schema/seed, N
 - Chạy lại danh mục năm, kỳ, thiết bị và nhãn môn; tạo, tìm, sửa và xóa giảng đường qua PHP/MySQL. Giảng đường còn phòng trả 422. Giữ kết quả giao diện No2–4 và phân trang trước đó vì diff từ `a0bb54b` chỉ đổi controller/model No10.
 - Chạy lại No15 lưới và danh sách qua Vue, mở No17 từ cả hai kiểu, sửa lớp và thấy dữ liệu mới trên No15. API No16 xác nhận, đăng ký hợp lệ và No15 xóa lớp thử. API No17 lưu giữ nguyên lịch mà không tự báo trùng, rồi đổi phòng, đổi môn và đổi môn/phòng/thứ/tiết đồng thời, giữ đúng ID và `created`. Khách, Admin và Giáo vụ được kiểm tra lại theo quyền của các route liên quan.
 - Các ca đề xuất phòng, phân trang và ghi đồng thời đã chạy trước đó được kế thừa ở phần không thay đổi. Ca giao tiếp giữa No10 và No15–17 đã chạy lại, gồm yêu cầu thiết bị mới và đối chiếu khóa từ [kết quả của Thắng][V].
-- PHP lint toàn bộ 30 file ngoài vendor, `npm ci`, `npm run build` và `git diff --check` đạt. Kết quả diễn tập trên máy trình chiếu được ghi ở phần tổng hợp bên dưới.
+- PHP lint toàn bộ 30 file ngoài vendor, `npm ci`, `npm run build` và `git diff --check` đạt.
 
 ## Bằng chứng kế thừa
 
@@ -97,12 +97,8 @@ Tổng 33 mục gồm **33 PASS, 0 FAIL, 0 BLOCKED và 0 NOT RUN**. Giữ đủ 
 - [x] [Duy xác nhận bốn dòng ban đầu của phần B][B].
 - [x] Đối chiếu với Duy, chốt quy tắc thiết bị và xác minh hai lỗi No10 sau [PR #56][F].
 - [x] Hà xác nhận kết quả tích hợp phần C và đối chiếu [hồ sơ xử lý lỗi](known-issues.md).
-- [x] [Thắng xác nhận phần A](https://github.com/vuha410/team_13_no02/pull/55#pullrequestreview-6531457085) và [Duy xác nhận phần B](https://github.com/vuha410/team_13_no02/pull/55#pullrequestreview-6531591870) khi duyệt hồ sơ T4 tại PR #55.
-- [x] Diễn tập trên laptop của Hà ngày 29/12/2026 tại [main 0e03f9f](https://github.com/vuha410/team_13_no02/commit/0e03f9fb94b9d1fd053e958c976814df36ae3e24). Windows 11, Edge qua Playwright 1.66.1, Node 26.15.1 LTS, Vue 3.5.47, PHP 8.6.1 và MySQL 8.4.13 với DB riêng nạp từ schema và seed gốc.
-
-Qua giao diện, hai vai trò đã hoàn tất luồng GD99 → phòng 55 chỗ → môn 80 sinh viên → lớp T41. Lưới và danh sách khớp SQL. Đổi tên lớp giữ nguyên phòng và tiết. Đã kiểm tra quyền vào danh sách và đăng ký phòng, điều kiện chọn phòng, giao tiết, vượt sĩ số, ba ca No10 ở bước xác nhận và thứ tự xóa. Đã dọn dữ liệu thử.
-
-Lần diễn tập này không gửi thư thật hoặc chạy lại các ca đồng thời. Kế thừa [kết quả Gmail của Thắng][A] và [kiểm thử đồng thời][V] vì mã xử lý tương ứng không đổi. Giữ nguyên tổng 33/33 của PR #55.
+- [x] [Thắng](https://github.com/vuha410/team_13_no02/pull/55#pullrequestreview-6531457085) và [Duy](https://github.com/vuha410/team_13_no02/pull/55#pullrequestreview-6531591870) đã xác nhận nghiệm thu T4 lần lượt cho phần A và B.
+- [x] Hà đã diễn tập thành công ngày 29/12/2026 trên [0e03f9f](https://github.com/vuha410/team_13_no02/commit/0e03f9fb94b9d1fd053e958c976814df36ae3e24). Kết quả [gửi email thật][A] và [kiểm thử đồng thời][V] được kế thừa.
 
 [A]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8038285628
 [B]: https://github.com/vuha410/team_13_no02/pull/55#issuecomment-8059023240
