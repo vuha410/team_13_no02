@@ -65,45 +65,17 @@ npm -v
 mysql --version
 ```
 
-### 6.2. Tạo cơ sở dữ liệu và nạp SQL
+Trên Windows PowerShell 5.1, nếu chính sách chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm` trong các lệnh trên và bên dưới.
 
-Chạy từ thư mục gốc với tài khoản MySQL có quyền tạo cơ sở dữ liệu. Nếu `final_course` đã tồn tại, chọn tên khác cho cả ba lệnh và cấu hình PHP. Chỉ nạp một lần vào cơ sở dữ liệu trống, theo thứ tự schema trước, seed sau.
+### 6.2. Cài đặt theo thứ tự
 
-```bash
-mysql -u root -p -e 'CREATE DATABASE final_course CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci;'
-mysql -u root -p --default-character-set=utf8mb4 final_course < database/schema.sql
-mysql -u root -p --default-character-set=utf8mb4 final_course < database/seed.sql
-```
+1. **MySQL** — [Tạo database trống và nạp SQL](database/README.md) theo hướng dẫn PowerShell hoặc Bash. Nạp `schema.sql` trước `seed.sql`.
+2. **PHP** — Trong terminal thứ nhất, [cấu hình kết nối và chạy API](final-api/README.md) tại `http://localhost:8000`. Có thể bỏ qua SMTP khi dùng tài khoản demo.
+3. **Vue** — Mở terminal thứ hai ở thư mục gốc. [Cài thư viện, đặt VITE_API_BASE_URL và chạy Vue](final-frontend/README.md). Dùng `localhost` cho cả Vue và PHP để trình duyệt gửi cookie phiên.
 
-Đối chiếu `host`, `port`, `name`, `username` và `password` trong [cấu hình kết nối MySQL](final-api/app/common/db.php) với máy cục bộ. Không commit thông tin đăng nhập cá nhân.
+### 6.3. Kiểm tra nhanh
 
-### 6.3. Chạy backend PHP
-
-Để thử email, làm theo mục **Gửi email dùng chung** trong [README API](final-api/README.md). Chép mẫu thành `final-api/app/common/mail.local.php` và dùng hộp thư thử được phép. Đặt `APP_URL=http://localhost:5173` nếu cần. Giữ thông tin SMTP ở máy cục bộ.
-
-Trong terminal thứ nhất, từ thư mục gốc, chạy API tại `http://localhost:8000` và giữ terminal mở.
-
-```bash
-cd final-api
-php -S localhost:8000
-```
-
-### 6.4. Chạy frontend Vue và truy cập ứng dụng
-
-Trong terminal thứ hai, từ thư mục gốc, sao chép `final-frontend/.env.example` thành `final-frontend/.env` nếu chưa có. Đặt giá trị sau trong `.env`.
-
-```dotenv
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-```bash
-cd final-frontend
-npm ci
-npm ls vue
-npm run dev
-```
-
-Mở `http://localhost:5173` để vào trang đăng nhập `/login`. Dùng `localhost` nhất quán cho Vue và PHP để trình duyệt gửi cookie phiên và khớp cấu hình CORS.
+Mở [trang đăng nhập](http://localhost:5173/login) và dùng tài khoản ở mục 7. Với dữ liệu mẫu ban đầu, Admin thấy giảng đường A và B, các phòng A101, A102, B201 và hai môn Lập trình Web khác kỳ. Chọn **Logout**, đăng nhập Giáo vụ rồi mở **Thời khóa biểu**. Chọn năm 2026–2027 và tìm lớp `WEB-01` ở Kỳ 1 (A101) rồi Kỳ 2 (B201). Đăng xuất và tải lại trang thời khóa biểu để kiểm tra ứng dụng yêu cầu đăng nhập.
 
 ## 7. Tài khoản demo
 

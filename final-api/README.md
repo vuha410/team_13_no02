@@ -1,6 +1,19 @@
 # final-api
 
-PHP API của đồ án No2. Chạy từ thư mục này: `php -S 127.0.0.1:8000`. Cấu hình DB trong `app/common/db.php`; tạo DB và import dữ liệu theo `database/README.md`.
+PHP API của đồ án No2. Dùng PHP CLI 8.6.x. Kiểm tra bằng `php -v` và `php -m`. Cần `PDO`, `pdo_mysql`, `mbstring`, `ctype` và `session`. Bật `fileinfo` để kiểm tra ảnh tải lên và `openssl` cho SMTP bảo mật.
+
+Sau khi [nạp SQL](../database/README.md), đối chiếu mảng `$config` trong [app/common/db.php](app/common/db.php) với MySQL cục bộ. Mặc định `host` là `127.0.0.1`, `port` là `3306`, `name` là `final_course`, `username` là `root` và `password` để trống. Chỉnh các giá trị cần thiết trên bản chạy cục bộ. File này được Git theo dõi, không commit thông tin kết nối riêng.
+
+Tài khoản MySQL của API cần quyền `SELECT`, `INSERT`, `UPDATE` và `DELETE` trên database ứng dụng để chạy các chức năng đọc và ghi. Chỉ cấp `SELECT` sẽ khiến đăng nhập Giáo vụ thất bại vì [API cập nhật lần đăng nhập cuối](app/model/account.php) ở `users.last_login`.
+
+Từ thư mục gốc repository, chạy và giữ terminal mở trong lúc [khởi động Vue](../final-frontend/README.md).
+
+```bash
+cd final-api
+php -S localhost:8000
+```
+
+Mở [API phiên](http://localhost:8000/app/controller/session.php) trong trình duyệt chưa đăng nhập. Phản hồi JSON với HTTP 401 là bình thường. Địa chỉ MySQL độc lập với tên máy chủ web. Dùng `localhost` cho cả PHP và Vue. Đăng nhập demo không cần SMTP.
 
 ## Xác thực và phân quyền (`auth.php`)
 
@@ -77,7 +90,9 @@ File: `final-api/app/common/mail.php`. Gửi thư văn bản thuần UTF-8 qua S
 | `username`, `password` | Tài khoản SMTP. Để trống `username` nếu máy chủ không cần đăng nhập. `password` được dùng nguyên văn, không bỏ khoảng trắng hai đầu |
 | `from_address`, `from_name` | Địa chỉ và tên người gửi. Với Gmail, `from_address` nên trùng `username`. Để `from_name` trống thì thư chỉ ghi địa chỉ |
 
-Có thể đặt bằng biến môi trường `MAIL_HOST`, `MAIL_PORT`, `MAIL_PASSWORD`...; biến môi trường được ưu tiên hơn file. Không để mật khẩu trong `final-api/.env`: `php -S` sẽ trả nguyên nội dung file đó cho trình duyệt.
+Có thể đặt `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` và `MAIL_FROM_NAME` trong môi trường của tiến trình PHP. Mỗi biến được ưu tiên hơn khóa tương ứng trong file. Không để mật khẩu trong `final-api/.env` vì `php -S` có thể trả nội dung file cho trình duyệt.
+
+`APP_URL` là địa chỉ gốc của **Vue** dùng để tạo liên kết kích hoạt, mặc định `http://localhost:5173`. Nếu đổi địa chỉ, đặt biến này trong terminal trước khi khởi động PHP và kiểm tra origin được phép trong [app/common/api.php](app/common/api.php).
 
 ### Cách dùng
 

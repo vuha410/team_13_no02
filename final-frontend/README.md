@@ -3,53 +3,43 @@
 ## Yêu cầu môi trường
 
 - **Node.js:** `26.x LTS` (phiên bản mục tiêu: `26.14.0`)
-- **Vue.js:** `3.5.47`
+- **Vue.js:** `3.5.x` (lockfile hiện tại dùng `3.5.47`)
+- **npm:** dùng bản đi kèm Node.js. Trên PowerShell 5.1 có thể gọi `npm.cmd` nếu `npm.ps1` bị chặn.
 
 ## Các bước cài đặt & chạy
 
-1. Từ thư mục gốc của repository, chuyển vào `final-frontend/`. Chạy các lệnh npm bên dưới trong thư mục này:
-   ```bash
-   cd final-frontend
-   ```
-2. Cài đặt các thư viện phụ thuộc từ `package-lock.json`:
-   ```bash
-   npm ci
-   ```
-3. Cấu hình biến môi trường (xem mục [Cấu hình biến môi trường](#cấu-hình-biến-môi-trường)).
-4. Khởi chạy server phát triển cục bộ (mặc định tại `http://localhost:5173/`):
-   ```bash
-   npm run dev
-   ```
-5. Kiểm tra build bản production:
-   ```bash
-   npm run build
-   ```
+Sau khi [khởi động PHP](../final-api/README.md), mở terminal mới ở thư mục gốc repository.
+
+```bash
+cd final-frontend
+npm ci
+npm ls vue
+```
+
+Đặt địa chỉ API theo [hướng dẫn bên dưới](#cấu-hình-biến-môi-trường), sau đó chạy trong `final-frontend/`:
+
+```bash
+npm run build
+npm run dev
+```
+
+Lệnh đầu kiểm tra bản production trong `dist/`. Giữ lệnh thứ hai chạy và mở [trang đăng nhập](http://localhost:5173/login). Nếu cổng 5173 đang bận, kiểm tra địa chỉ Vite in ra. PHP mặc định chỉ cho phép các origin cục bộ ở cổng 5173.
 
 ## Cấu hình biến môi trường
 
-Sao chép file mẫu `.env.example` thành `.env` trong thư mục `final-frontend/`:
+Trong `final-frontend/`, nếu chưa có `.env`, chạy `Copy-Item .env.example .env` trên PowerShell hoặc `cp .env.example .env` trên Bash. Mẫu dùng `http://localhost/final-api` cho Apache. Khi chạy PHP bằng máy chủ tích hợp, **thay dòng đang hoạt động** trong `.env` bằng:
 
-```bash
-cp .env.example .env
+```dotenv
+VITE_API_BASE_URL=http://localhost:8000
 ```
 
-Trong `final-frontend/.env`, cấu hình `VITE_API_BASE_URL` trỏ tới backend PHP `final-api/` (không có dấu `/` ở cuối):
+Dùng `localhost` cho cả Vue và PHP. Cookie phiên `NO2SESSID` có `SameSite=Lax`, nên trộn `localhost` với `127.0.0.1` có thể làm mất phiên. File `.env` đã được Git bỏ qua. Không đặt bí mật trong biến `VITE_*` vì giá trị được đưa vào mã phía trình duyệt.
 
-```env
-# Apache / XAMPP / Nginx virtual host:
-VITE_API_BASE_URL=http://localhost/final-api
-
-# Hoặc PHP built-in server (chạy `php -S localhost:8000` bên trong `final-api/`):
-# VITE_API_BASE_URL=http://localhost:8000
-```
-
-> **Dùng `localhost` cho cả hai phía.** Cookie phiên `NO2SESSID` là `SameSite=Lax`, nên trang Vue và API phải cùng site. Hãy mở Vue ở `http://localhost:5173` và đặt `VITE_API_BASE_URL=http://localhost:8000`. Trộn `localhost` với `127.0.0.1` thì trình duyệt không gửi cookie và phiên đăng nhập bị mất.
-
-> **Lưu ý:** Nếu không khai báo `VITE_API_BASE_URL`, client mặc định dùng `/final-api`. File `.env` đã được ignore bởi Git; không commit thông tin cấu hình cục bộ lên repository.
+Nếu thiếu biến này, [API client](src/services/api.js) dùng đường dẫn tương đối `/final-api`. Nếu đăng nhập lỗi, kiểm tra URL của `session.php` trong Network. Khi đổi cổng PHP, sửa URL trong `.env` cho khớp, không thêm dấu `/` cuối. Kiểm tra cả biến cùng tên trong terminal vì nó có thể ghi đè `.env`. Khởi động lại Vite sau khi đổi và build lại nếu dùng `dist/`.
 
 ## Đăng nhập, router và layout
 
-Đăng nhập gọi API `final-api/app/controller/session.php` (mô tả trong `final-api/README.md`). Tài khoản mẫu nằm trong `database/README.md`.
+Đăng nhập gọi [API phiên](../final-api/app/controller/session.php). Xem [tài khoản demo](../database/README.md).
 
 | Route | Quyền | Màn hình |
 |---|---|---|
@@ -57,6 +47,8 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/forgot-password` | Chưa đăng nhập | `views/auth/ForgotPasswordView.vue` (gửi yêu cầu cấp lại mật khẩu) |
 | `/register` | Chưa đăng nhập | `views/auth/RegisterView.vue` (No12: đăng ký giáo vụ 3 bước, gửi email kích hoạt) |
 | `/admin` | `admin` | `views/admin/AdminHomeView.vue` |
+| `/admin/buildings` | `admin` | Tìm kiếm giảng đường |
+| `/admin/buildings/register`, `/admin/buildings/edit/:id?` | `admin` | Đăng ký và sửa giảng đường |
 | `/admin/classrooms` | `admin` | `views/admin/ClassroomListView.vue` (tìm kiếm, lọc, phân trang và xóa phòng học) |
 | `/admin/classrooms/register` | `admin` | `views/admin/ClassroomRegisterView.vue` (đăng ký phòng học mới) |
 | `/admin/classrooms/edit/:id?` | `admin` | `views/admin/ClassroomRegisterView.vue` (sửa thông tin phòng học theo `id`; thiếu `id` chuyển về `/admin/classrooms`) |
@@ -65,6 +57,8 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/admin/subjects/edit/:id?` | `admin` | `views/admin/SubjectRegisterView.vue` (sửa thông tin môn học theo `id`; thiếu `id` chuyển về `/admin/subjects`) |
 | `/admin/users` | `admin` | `views/admin/UserListView.vue` (No11: tìm user, khóa / mở khóa, xóa, reset mật khẩu, bấm avatar xem ảnh lớn) |
 | `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
+| `/user/timetable` | `user` | Thời khóa biểu dạng lưới hoặc danh sách lớp |
+| `/user/timetable/register`, `/user/timetable/edit/:id` | `user` | Đăng ký và sửa lịch |
 | `/activate?token=...` | Mọi người | `views/auth/ActivateView.vue` (mở từ email kích hoạt, gọi API một lần khi mở trang) |
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
 
@@ -192,14 +186,14 @@ try {
 
 ## Thiết lập MySQL cục bộ để kiểm thử với `announcement.php`
 
-Do `database/schema.sql` trên nhánh `main` chưa bao gồm bảng mẫu `announcements`, hãy tạo database `final_course` (theo cấu hình mặc định trong `final-api/app/common/db.php`) và bảng `announcements` trước khi test endpoint `final-api/app/controller/announcement.php`:
+Đây là ví dụ riêng của bộ khung API. **Bỏ qua khi cài đặt và demo No2.** Nếu muốn thử `announcement.php`, dùng database thử riêng và trỏ bản API thử tới database đó.
 
 ```sql
-CREATE DATABASE IF NOT EXISTS final_course
+CREATE DATABASE announcement_demo
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE final_course;
+USE announcement_demo;
 
 CREATE TABLE IF NOT EXISTS announcements (
   id INT AUTO_INCREMENT PRIMARY KEY,
