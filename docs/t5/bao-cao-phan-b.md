@@ -1,6 +1,6 @@
 # Phần B · Quản lý phòng học và môn học
 
-Người thực hiện: **Trần Văn Duy** (`tranvanduy`). Người rà: Vũ Thị Hà và Nguyễn Văn Thắng.
+Người thực hiện: **Trần Văn Duy** (@duy-tranvan). Người rà: Vũ Thị Hà ([phân công #63](https://github.com/vuha410/team_13_no02/issues/63#issuecomment-8152011437)).
 
 Phần B phụ trách hai nhóm danh mục chính của phía admin: phòng học (No5–No7) và môn học kèm thiết bị yêu cầu (No8–No10). Dữ liệu của phần B được các màn xếp lịch học ở phần C sử dụng trực tiếp để gợi ý phòng, kiểm tra sức chứa, thiết bị và trùng lịch.
 
@@ -20,7 +20,7 @@ Phần B phụ trách hai nhóm danh mục chính của phía admin: phòng họ
 
 ### 2.1. Quản lý phòng học (No5–No7)
 
-Admin tìm kiếm phòng theo giảng đường, số phòng, khoảng sức chứa và trạng thái khả dụng; kết quả phân trang 10 hoặc 20 dòng mỗi trang. Khi xóa phòng, hệ thống chặn với mã `422` nếu phòng còn lớp học trong bảng `timetables`.
+Admin tìm kiếm phòng theo giảng đường, số phòng, số chỗ ngồi tối thiểu và trạng thái khả dụng; kết quả phân trang 10 hoặc 20 dòng mỗi trang. Khi xóa phòng, hệ thống chặn với mã `422` nếu phòng còn lớp học trong bảng `timetables`.
 
 Màn đăng ký (No6) và sửa phòng (No7) dùng chung luồng nhập liệu và xác nhận lại trước khi ghi vào MySQL. Khi sửa giảm sức chứa, bỏ cờ khả dụng hoặc bỏ thiết bị của một phòng đã có lịch, hệ thống vẫn giữ nguyên lịch cũ và tự động loại phòng đó khỏi danh sách đề xuất của No16/No17 nếu không còn đáp ứng điều kiện.
 
@@ -36,30 +36,31 @@ Mọi API phòng học và môn học đều kiểm tra quyền admin ở phía 
 
 ## 3. Kiểm thử
 
-Kết quả kiểm thử tích hợp được tổng hợp từ đợt nghiệm thu T4 (#55), đợt xác minh bản sửa No10 (#56) và đợt xác nhận lỗi điều hướng/kiểm thử hồi quy (#60) trên commit `0e03f9f`:
+Kết quả kiểm thử tích hợp được tổng hợp từ đợt nghiệm thu T4 (#55), đợt xác minh bản sửa No10 (#56), lượt rà soát hồi quy (#60) và kiểm tra route/build của PR #66:
 
 | Hạng mục / Nguồn | Nội dung kiểm tra | Kết quả | Bản kiểm thử |
 |---|---|---|---|
 | Nghiệm thu T4 (#55) | No5–7 tạo/sửa/lọc/xóa phòng và thiết bị; No8–10 tạo/sửa/tìm/xóa môn; chặn xóa khi còn lịch; xác nhận trống và phân trang 10/20 dòng | 4/4 nhóm PASS | `a0bb54b` |
-| Hồi quy No7 (#55) | Sửa A101 từ 60 xuống 29 chỗ, bỏ Khả dụng, bỏ Máy chiếu; giữ lịch cũ và loại khỏi đề xuất No16 | 3/3 PASS | `636db72` |
-| Sửa lỗi No10 (#56) | Chặn `student_count < SUM` đã xếp; chặn đổi `school_year_code`/`semester_code` gây trùng phòng; giữ lịch cũ khi thêm thiết bị | API/SQL 50/50, 240 vòng đồng thời không lỗi | `f7cfe6b` / `cb1324f` |
-| Xác minh route & E2E (#60) | Cú pháp PHP, build frontend, guard route phòng học và luồng E2E T01–T07 | `php -l` 29/29, `npm run build` 72 modules, router guards 26/26, E2E T01–T07 `ALL_NO60_E2E_PASSED` | `0e03f9f` |
+| Hồi quy No7 (#55, Hà tổng hợp) | Sửa A101 từ 60 xuống 29 chỗ, bỏ Khả dụng, bỏ Máy chiếu; giữ lịch cũ và loại khỏi đề xuất No16 | 3/3 PASS | `636db72` |
+| Sửa lỗi No10 (#56, [Thắng kiểm thử](https://github.com/vuha410/team_13_no02/pull/56#issuecomment-8138502184)) | Chặn `student_count < SUM` đã xếp; chặn đổi `school_year_code`/`semester_code` gây trùng phòng; giữ lịch cũ khi thêm thiết bị (PHP 8.6.0, MySQL 8.4.13; chỉ chạy API/SQL, không chạy Vue) | API/SQL 50/50, 240 vòng đồng thời không lỗi | `f7cfe6b` (merge: `cb1324f`) |
+| Rà soát bổ sung (#60, [kết quả Duy đăng](https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8153842295)) | 14/14 endpoint phân quyền, đồng bộ thiết bị, rollback transaction, lọc/phân trang/xóa và kiểm tra tĩnh Vue `Classroom*`/`Subject*` (chưa chạy trình duyệt) | PASS | `cb1324f` |
+| Route guard & build ([#66](https://github.com/vuha410/team_13_no02/pull/66)) | Kiểm thử `installGuards()` trên 6 route phòng học/môn học và build frontend | Guard `18/18 PASS`, `npm run build` `72 modules` | `fb79de5` |
 
 Chi tiết các ca hồi quy giữa No7/No10 và phần C được ghi lại trong [checklist T4](../t4/checklist.md) và [hồ sơ xử lý lỗi T4](../t4/known-issues.md).
 
 ## 4. Lỗi đáng chú ý đã xử lý
 
-**Deadlock `1213` khi sửa đồng thời nhiều môn học (PR #54, `17bb2c0`).** Khi review #54, Thắng phát hiện việc nhiều admin cùng sửa các môn khác nhau có thể dẫn đến deadlock do gap lock của mức cô lập mặc định. Cách sửa là đặt mức cô lập `READ COMMITTED` cho transaction và khóa dòng trong `update_subject()` (`SELECT id FROM subjects WHERE id = :id FOR UPDATE`) trước khi cập nhật dữ liệu môn và thiết bị.
+**Deadlock `1213` khi sửa đồng thời nhiều môn học (PR #54, `17bb2c0`).** Khi review #54, Thắng phát hiện việc nhiều admin cùng sửa các môn khác nhau có thể dẫn đến deadlock do gap lock của mức cô lập mặc định. Bản sửa chỉ thêm `SET TRANSACTION ISOLATION LEVEL READ COMMITTED` trước transaction trong `update_subject()` ([ghi chú sửa #54](https://github.com/vuha410/team_13_no02/pull/54#issuecomment-7960064975)), đồng thời giữ nguyên khóa dòng `SELECT id FROM subjects WHERE id = :id FOR UPDATE` đã có từ trước.
 
-**Hai lỗi kiểm tra lịch khi sửa môn ở No10 (PR #56, `f7cfe6b`).** Sau phản hồi nghiệm thu ở #55, xác nhận hai lỗi: (1) cho giảm `student_count` xuống dưới tổng sĩ số các lớp đã xếp, và (2) cho đổi `school_year_code` hoặc `semester_code` làm lớp của môn giao tiết với lớp của môn khác cùng phòng. Bản sửa bổ sung `collect_subject_schedule_errors()` trong `final-api/app/model/subject.php`, khóa theo thứ tự nhất quán `subjects` → `classrooms` (sắp xếp `id ASC`) khi kiểm tra và cập nhật; đồng thời giữ nguyên lịch đã xếp khi chỉ thêm thiết bị yêu cầu. Qua kiểm thử chéo 50/50 ca API/SQL và 240 vòng đồng thời, không ghi nhận sai sĩ số, trùng phòng, deadlock hay lỗi HTTP 500.
+**Hai lỗi kiểm tra lịch khi sửa môn ở No10 (PR #56, `f7cfe6b`).** Sau phản hồi nghiệm thu ở #55, xác nhận hai lỗi: (1) cho giảm `student_count` xuống dưới tổng sĩ số các lớp đã xếp, và (2) cho đổi `school_year_code` hoặc `semester_code` làm lớp của môn giao tiết với lớp của môn khác cùng phòng. Bản sửa bổ sung `collect_subject_schedule_errors()` trong `final-api/app/model/subject.php`, khóa theo thứ tự nhất quán `subjects` → `classrooms` (sắp xếp `id ASC`) khi kiểm tra và cập nhật; đồng thời giữ nguyên lịch đã xếp khi chỉ thêm thiết bị yêu cầu. Qua kiểm thử chéo của Thắng tại `f7cfe6b` (PHP 8.6.0, MySQL 8.4.13; chỉ API/SQL, không chạy Vue; `cb1324f` là bản sau merge) đạt 50/50 ca API/SQL và 240 vòng đồng thời không ghi nhận sai sĩ số, trùng phòng, deadlock hay lỗi HTTP 500 ([bằng chứng #56](https://github.com/vuha410/team_13_no02/pull/56#issuecomment-8138502184)).
 
 **Route phòng học chưa chuyển về đăng nhập khi bị từ chối (PR #66, `fb79de5` / `0e03f9f`).** Khi rà lỗi #60, phát hiện hai route `/admin/classrooms` và `/admin/classrooms/register` trong `final-frontend/src/router/routes.js` thiếu `meta: { loginOnDenied: true }`. Đã bổ sung cờ này cho cả hai route để thống nhất hành vi điều hướng với các màn admin khác.
 
 ## 5. Hạn chế
 
 - Môi trường thử bổ sung cục bộ của Duy dùng MariaDB 10.4.32, cần ánh xạ collation sang `utf8mb4_unicode_ci` trên bản SQL thử riêng để import thay cho collation của MySQL 8.4.
-- Ở các lượt kiểm thử cục bộ thiếu Playwright, phần giao diện Vue được kiểm tra tĩnh bằng cách đọc mã và đối chiếu build; các ca trình duyệt đầy đủ dựa trên kết quả chạy Chromium ở #55, #56 và #60.
-- Ghi nhận tương thích PHP 8.0: hàm `mb_trim()` xuất hiện ở hai tệp thuộc phần C và phần A (`timetable_registration.php` và `building.php`), cần lưu ý nếu triển khai trên PHP 8.0 thay vì PHP 8.6 của môi trường nghiệm thu chính.
+- Ở lượt rà soát bổ sung [#60](https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8153842295) trên `cb1324f`, máy cục bộ của Duy chưa cài Playwright/Chromium nên phần giao diện Vue chỉ được kiểm tra tĩnh bằng cách đọc mã và đối chiếu build (`npm run build` 72 modules, guard `18/18` ở #66); các ca trình duyệt Chromium đầy đủ dựa trên kết quả của Hà ở #55 và #56.
+- Ghi nhận tương thích PHP 8.0: hàm `mb_trim()` xuất hiện ở hai tệp thuộc phần C (`timetable_registration.php` và `building.php`), cần lưu ý nếu triển khai trên PHP 8.0 thay vì PHP 8.6 của môi trường nghiệm thu chính.
 
 ## 6. Đóng góp của Trần Văn Duy
 
@@ -74,4 +75,4 @@ Chi tiết các ca hồi quy giữa No7/No10 và phần C được ghi lại tro
 | [#56](https://github.com/vuha410/team_13_no02/pull/56) | Sửa kiểm tra sĩ số đã xếp và trùng lịch năm/kỳ ở No10 | 28/12/2026 |
 | [#66](https://github.com/vuha410/team_13_no02/pull/66) | Thêm `loginOnDenied` cho route danh sách và đăng ký phòng học (#60) | 29/12/2026 |
 
-**Review và kiểm thử chéo.** Duy tham gia review và đối chiếu các PR: [#55](https://github.com/vuha410/team_13_no02/pull/55), [#65](https://github.com/vuha410/team_13_no02/pull/65), [#67](https://github.com/vuha410/team_13_no02/pull/67), [#68](https://github.com/vuha410/team_13_no02/pull/68), [#69](https://github.com/vuha410/team_13_no02/pull/69) và [#70](https://github.com/vuha410/team_13_no02/pull/70). Trong đó, việc xác nhận bốn nhóm kiểm thử phần B cùng quyết định nghiệp vụ thiết bị ở #55 là cơ sở để chốt bản sửa #56 và đóng nghiệm thu T4.
+**Review và kiểm thử chéo.** Duy tham gia review và đối chiếu các PR: [#55](https://github.com/vuha410/team_13_no02/pull/55), [#65](https://github.com/vuha410/team_13_no02/pull/65), [#67](https://github.com/vuha410/team_13_no02/pull/67) và [#70](https://github.com/vuha410/team_13_no02/pull/70). Trong đó, việc xác nhận bốn nhóm kiểm thử phần B cùng quyết định nghiệp vụ thiết bị ở #55 là cơ sở để chốt bản sửa #56 và đóng nghiệm thu T4.
