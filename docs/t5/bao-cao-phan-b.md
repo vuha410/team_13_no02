@@ -32,7 +32,7 @@ Khi thêm hoặc sửa môn (No9, No10), admin chọn danh sách thiết bị y�
 
 ### 2.3. Kiểm soát phân quyền và điều hướng
 
-Mọi API phòng học và môn học đều kiểm tra quyền admin ở phía PHP bằng `require_admin()` trong `auth.php`. Ở phía Vue Router (`final-frontend/src/router/routes.js`), các route `/admin/classrooms`, `/admin/classrooms/register` và `/admin/classrooms/edit/:id?` đều gắn `meta: { loginOnDenied: true }` (bổ sung cho danh sách và đăng ký ở PR #66, commit `fb79de5` / merge `0e03f9f`) để chuyển hướng thẳng về trang đăng nhập khi người dùng bị từ chối truy cập.
+Các API quản trị phòng học và môn học thuộc No5–No10 yêu cầu quyền admin qua `require_admin()`. Giáo vụ được xem chi tiết môn ở No15 nhưng không có quyền quản trị. Ở phía Vue Router (`final-frontend/src/router/routes.js`), các route `/admin/classrooms`, `/admin/classrooms/register` và `/admin/classrooms/edit/:id?` đều gắn `meta: { loginOnDenied: true }` (bổ sung cho danh sách và đăng ký ở PR #66, commit `fb79de5` / merge `0e03f9f`) để chuyển hướng thẳng về trang đăng nhập khi người dùng bị từ chối truy cập.
 
 ## 3. Kiểm thử
 
