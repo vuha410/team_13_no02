@@ -43,6 +43,7 @@ Kết quả kiểm thử tích hợp được tổng hợp từ đợt nghiệm 
 | Nghiệm thu T4 (#55) | No5–7 tạo/sửa/lọc/xóa phòng và thiết bị; No8–10 tạo/sửa/tìm/xóa môn; chặn xóa khi còn lịch; xác nhận trống và phân trang 10/20 dòng | 4/4 nhóm PASS | `a0bb54b` |
 | Hồi quy No7 (#55, Hà tổng hợp) | Sửa A101 từ 60 xuống 29 chỗ, bỏ Khả dụng, bỏ Máy chiếu; giữ lịch cũ và loại khỏi đề xuất No16 | 3/3 PASS | `636db72` |
 | Sửa lỗi No10 (#56, [Thắng kiểm thử](https://github.com/vuha410/team_13_no02/pull/56#issuecomment-8138502184)) | Chặn `student_count < SUM` đã xếp; chặn đổi `school_year_code`/`semester_code` gây trùng phòng; giữ lịch cũ khi thêm thiết bị (PHP 8.6.0, MySQL 8.4.13; chỉ chạy API/SQL, không chạy Vue) | API/SQL 50/50, 240 vòng đồng thời không lỗi | `f7cfe6b` (merge: `cb1324f`) |
+| Chạy lại No10 sau #56 (#55, [checklist T4](../t4/checklist.md), Hà kiểm thử) | Xác minh 3 ca No10 qua HTTP và Vue (Playwright Chromium) cùng đối chiếu thiết bị yêu cầu sau merge | 3/3 PASS | `cb1324f` |
 | Rà soát bổ sung (#60, [kết quả Duy đăng](https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8153842295)) | 14/14 endpoint phân quyền, đồng bộ thiết bị, rollback transaction, lọc/phân trang/xóa và kiểm tra tĩnh Vue `Classroom*`/`Subject*` (chưa chạy trình duyệt) | PASS | `cb1324f` |
 | Route guard & build ([#66](https://github.com/vuha410/team_13_no02/pull/66)) | Kiểm thử `installGuards()` trên 6 route phòng học/môn học và build frontend | Guard `18/18 PASS`, `npm run build` `72 modules` | `fb79de5` |
 
@@ -59,7 +60,7 @@ Chi tiết các ca hồi quy giữa No7/No10 và phần C được ghi lại tro
 ## 5. Hạn chế
 
 - Môi trường thử bổ sung cục bộ của Duy dùng MariaDB 10.4.32, cần ánh xạ collation sang `utf8mb4_unicode_ci` trên bản SQL thử riêng để import thay cho collation của MySQL 8.4.
-- Ở lượt rà soát bổ sung [#60](https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8153842295) trên `cb1324f`, máy cục bộ của Duy chưa cài Playwright/Chromium nên phần giao diện Vue chỉ được kiểm tra tĩnh bằng cách đọc mã và đối chiếu build (`npm run build` 72 modules, guard `18/18` ở #66); các ca trình duyệt Chromium đầy đủ dựa trên kết quả của Hà ở #55 và #56.
+- Ở lượt rà soát bổ sung [#60](https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8153842295) trên `cb1324f`, máy cục bộ của Duy chưa cài Playwright/Chromium nên phần giao diện Vue chỉ được kiểm tra tĩnh bằng cách đọc mã và đối chiếu build (`npm run build` 72 modules, guard `18/18` ở #66); các ca trình duyệt Chromium đầy đủ dựa trên kết quả của Hà ở #55.
 - Ghi nhận tương thích PHP 8.0: hàm `mb_trim()` xuất hiện ở hai tệp thuộc phần C (`timetable_registration.php` và `building.php`), cần lưu ý nếu triển khai trên PHP 8.0 thay vì PHP 8.6 của môi trường nghiệm thu chính.
 
 ## 6. Đóng góp của Trần Văn Duy
@@ -75,4 +76,4 @@ Chi tiết các ca hồi quy giữa No7/No10 và phần C được ghi lại tro
 | [#56](https://github.com/vuha410/team_13_no02/pull/56) | Sửa kiểm tra sĩ số đã xếp và trùng lịch năm/kỳ ở No10 | 28/12/2026 |
 | [#66](https://github.com/vuha410/team_13_no02/pull/66) | Thêm `loginOnDenied` cho route danh sách và đăng ký phòng học (#60) | 29/12/2026 |
 
-**Review và kiểm thử chéo.** Duy tham gia review và đối chiếu các PR: [#55](https://github.com/vuha410/team_13_no02/pull/55), [#65](https://github.com/vuha410/team_13_no02/pull/65), [#67](https://github.com/vuha410/team_13_no02/pull/67) và [#70](https://github.com/vuha410/team_13_no02/pull/70). Trong đó, việc xác nhận bốn nhóm kiểm thử phần B cùng quyết định nghiệp vụ thiết bị ở #55 là cơ sở để chốt bản sửa #56 và đóng nghiệm thu T4.
+**Review và kiểm thử chéo.** Duy đã approve 12 PR trên GitHub: [#13](https://github.com/vuha410/team_13_no02/pull/13), [#14](https://github.com/vuha410/team_13_no02/pull/14), [#21](https://github.com/vuha410/team_13_no02/pull/21), [#43](https://github.com/vuha410/team_13_no02/pull/43), [#44](https://github.com/vuha410/team_13_no02/pull/44), [#45](https://github.com/vuha410/team_13_no02/pull/45), [#52](https://github.com/vuha410/team_13_no02/pull/52), [#53](https://github.com/vuha410/team_13_no02/pull/53), [#55](https://github.com/vuha410/team_13_no02/pull/55), [#65](https://github.com/vuha410/team_13_no02/pull/65), [#67](https://github.com/vuha410/team_13_no02/pull/67) và [#70](https://github.com/vuha410/team_13_no02/pull/70). Trong đó, việc xác nhận bốn nhóm kiểm thử phần B cùng quyết định nghiệp vụ thiết bị ở #55 là cơ sở để chốt bản sửa #56 và đóng nghiệm thu T4.
