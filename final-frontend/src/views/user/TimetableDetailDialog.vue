@@ -12,6 +12,17 @@ const dialog = ref(null)
 const detail = ref(null)
 const error = ref('')
 const request = new AbortController()
+let backdropPress = false
+
+function onBackdropClick(event) {
+  // A drag across the dialog boundary can also target the dialog itself.
+  if (!backdropPress) return
+  const rect = dialog.value.getBoundingClientRect()
+  if (event.clientX < rect.left || event.clientX >= rect.right ||
+      event.clientY < rect.top || event.clientY >= rect.bottom) {
+    emit('close')
+  }
+}
 
 onMounted(async () => {
   dialog.value.showModal()
@@ -20,12 +31,24 @@ onMounted(async () => {
     const response = await api.get(`/app/controller/${props.kind}.php`, { id: props.id }, {
       signal, skipUnauthorizedHandler: true,
     })
-    if (!signal.aborted) detail.value = response.data
+    if (signal.aborted) return
+    // Another tab can switch the shared session to the admin subject API.
+    if (!isClass && !Array.isArray(response.data?.classes)) {
+      const account = await loadSession(true)
+      if (signal.aborted) return
+      if (account?.role === 'user') {
+        error.value = 'Dữ liệu môn học không hợp lệ.'
+      } else {
+        await router.replace({ name: 'login' })
+      }
+      return
+    }
+    detail.value = response.data
   } catch (err) {
     if (signal.aborted) return
     if (err.isAuthError) {
       await loadSession(true)
-      await router.replace({ name: 'login' })
+      if (!signal.aborted) await router.replace({ name: 'login' })
     } else {
       error.value = err.isNetworkError ? 'Không thể kết nối đến máy chủ.' : err.message
     }
@@ -39,7 +62,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="detail-title" @cancel.prevent="emit('close')" @click.self="emit('close')">
+  <dialog ref="dialog" aria-labelledby="detail-title" @cancel.prevent="emit('close')"
+    @pointerdown="backdropPress = $event.target === dialog" @click.self="onBackdropClick">
     <div class="content">
       <header>
         <h2 id="detail-title">{{ isClass ? 'Chi tiết lớp học' : 'Chi tiết môn học' }}</h2>
