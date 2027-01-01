@@ -13,7 +13,7 @@ Phần A lo mọi việc liên quan đến tài khoản: đăng nhập, phân qu
 | No11 · Quản lý user, cấp lại mật khẩu qua email | Bắt buộc | T4 | Xong | #53 |
 | No12 · Đăng ký, gửi email kích hoạt | Bắt buộc | T4 | Xong | #52 |
 | No13 · Kích hoạt tài khoản | Bắt buộc | T4 | Xong | #45 |
-| No14 · Hồ sơ, đổi mật khẩu | Bắt buộc | T5 | Đã làm và tự kiểm thử, chờ review | #65 |
+| No14 · Hồ sơ, đổi mật khẩu | Bắt buộc | T5 | Xong | #65 |
 | Batch xóa tài khoản chưa kích hoạt | Nâng cao | T5 | Chưa làm | — |
 
 Ngoài các màn trên, phần A còn có dịch vụ gửi email dùng chung (#43) và bộ giao diện dùng chung cho cả ứng dụng (#27).
@@ -72,9 +72,9 @@ Kiểm thử chạy trên MySQL 8.4 và PHP 8.6 với dữ liệu mẫu của nh
 |---|---|---|
 | No11 · Quản lý user | API 76/76, giao diện 37/37 | `6f27dc0` |
 | No12 · Đăng ký | API 72/72, giao diện 30/30 | `3df385a` |
-| No14 · Hồ sơ, đổi mật khẩu | API 96/96, giao diện 43/43 | `2c44907` |
+| No14 · Hồ sơ, đổi mật khẩu | API 96/96, giao diện 43/43 | `48d9ff7` |
 
-Sau hai bản này, No11 và No12 còn được cập nhật khi gộp `main` và khi sửa lỗi ở mục 4. Các ca chính đã chạy lại trên bản cập nhật và đều đạt. Bộ ca của No14 gồm cả phần chạy lại đăng ký và xóa user.
+Sau hai bản này, No11 và No12 còn được cập nhật khi gộp `main` và khi sửa lỗi ở mục 4. Các ca chính đã chạy lại trên bản cập nhật và đều đạt. Bộ ca của No14 gồm cả phần chạy lại đăng ký và xóa user. Ở bản `48d9ff7`, các ca API chạy trên cả PHP 8.6.0 và 8.0.30, các ca giao diện chạy trên PHP 8.0.30.
 
 **Email thật.** Ngày 24/12/2026, bản tích hợp `a0bb54b` được thử với Gmail. Hộp thư nhận đúng 5 thư: 4 thư kích hoạt và 1 thư mật khẩu mới. Liên kết kích hoạt dùng được một lần, mở lại thì bị từ chối. Mật khẩu trong thư đăng nhập được.
 
@@ -118,9 +118,9 @@ Sau hai bản này, No11 và No12 còn được cập nhật khi gộp `main` v�
 | [#44](https://github.com/vuha410/team_13_no02/pull/44) | No1 · Quên mật khẩu | 21/12/2026 |
 | [#52](https://github.com/vuha410/team_13_no02/pull/52) | No12 · Đăng ký tài khoản | 24/12/2026 |
 | [#53](https://github.com/vuha410/team_13_no02/pull/53) | No11 · Quản lý user | 24/12/2026 |
-| [#65](https://github.com/vuha410/team_13_no02/pull/65) | No14 · Hồ sơ và đổi mật khẩu | Chờ review |
+| [#65](https://github.com/vuha410/team_13_no02/pull/65) | No14 · Hồ sơ và đổi mật khẩu | 01/01/2027 |
 
-**Review và kiểm thử chéo.** Thắng review 15 PR của hai thành viên còn lại, gồm 11 PR của Hà và 4 PR của Duy. Hai việc có ảnh hưởng nhiều nhất đến bản tích hợp:
+**Review và kiểm thử chéo.** Thắng review 18 PR của hai thành viên còn lại, gồm 14 PR của Hà và 4 PR của Duy. Hai việc có ảnh hưởng nhiều nhất đến bản tích hợp:
 
 - Khi review màn sửa môn học ([#54](https://github.com/vuha410/team_13_no02/pull/54)), phát hiện deadlock khi nhiều admin sửa các môn khác nhau cùng lúc. Duy đã sửa trước khi gộp. Lần review này cũng nêu nguy cơ sửa môn làm sai lịch đã xếp, về sau được xác nhận là hai lỗi của No10.
-- Kiểm thử bản sửa hai lỗi đó ([#56](https://github.com/vuha410/team_13_no02/pull/56)): 50 trên 50 ca đạt, 240 vòng thao tác đồng thời không để lại dữ liệu sai. Hà dùng kết quả này để duyệt PR.
+- Kiểm thử bản sửa hai lỗi đó ([#56](https://github.com/vuha410/team_13_no02/pull/56)): 50 trên 50 ca API và SQL đạt trên MySQL 8.4.13 và PHP 8.6.0, 240 vòng thao tác đồng thời không để lại dữ liệu sai. Hà dùng kết quả này để duyệt PR.
