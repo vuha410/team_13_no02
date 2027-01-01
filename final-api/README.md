@@ -336,6 +336,30 @@ Bước `register` chạy trong một transaction:
 
 Tệp ảnh đã tải lên không được đưa vào git, chỉ giữ thư mục `web/avatar/.gitkeep`.
 
+## API hồ sơ giáo vụ (`controller/profile.php`)
+
+Chỉ giáo vụ đang hoạt động gọi được (`require_user()`): khách hoặc tài khoản bị khóa nhận 401, admin nhận 403. `id` luôn lấy từ session, mọi `id` hay `email` gửi kèm đều bị bỏ qua.
+
+| Gọi | Kết quả |
+|---|---|
+| `GET` | `data` gồm `email`, `name`, `avatar` (tên tệp hoặc `null`), đọc lại từ DB |
+| `POST ?action=update` | `multipart/form-data` với `name` và `avatar` (không bắt buộc, bỏ trống thì giữ ảnh cũ). Trả “Đã cập nhật hồ sơ.” cùng `data` mới |
+| `POST ?action=password` | JSON với `current_password`, `new_password`, `new_password_confirmation`. Trả “Đã đổi mật khẩu.” |
+
+| Trường | Lỗi trong `errors` (HTTP 422) |
+|---|---|
+| `name`, `avatar` | Như API đăng ký |
+| `current_password` | "Hãy nhập mật khẩu hiện tại." / "Mật khẩu hiện tại không đúng." |
+| `new_password` | "Hãy nhập mật khẩu mới." / "Mật khẩu từ 8 đến 32 ký tự." / "Mật khẩu phải có cả chữ và số." / "Mật khẩu mới phải khác mật khẩu hiện tại." (chỉ báo khi mật khẩu hiện tại đã đúng) |
+| `new_password_confirmation` | "Hãy nhập lại mật khẩu mới." / "Mật khẩu nhập lại không khớp." |
+
+`update` không gửi `multipart/form-data` hoặc `password` không gửi JSON thì nhận 415. Sai `action` nhận 422.
+
+- Mỗi thay đổi chạy trong một transaction và khóa dòng user (`SELECT … FOR UPDATE`), nên hai thiết bị sửa cùng lúc hoặc admin reset mật khẩu cùng lúc sẽ lần lượt chờ nhau.
+- Ảnh mới được lưu trước khi ghi DB. Commit xong mới xóa ảnh cũ. Ghi DB lỗi thì xóa ảnh mới và giữ ảnh cũ. Sau đó `$_SESSION['user']` được cập nhật.
+- Đổi mật khẩu xong gọi `session_regenerate_id(true)`. Phiên hiện tại vẫn đăng nhập với cookie mới. Phiên ở thiết bị khác không bị đăng xuất.
+- Quy tắc tên, mật khẩu, ảnh và việc lưu, xóa tệp nằm trong `app/common/account_form.php`, dùng chung với đăng ký (No12) và quản lý user (No11).
+
 ## API tìm kiếm giảng đường (No2)
 
 Chỉ admin được gọi `/app/controller/building.php`; dùng cookie phiên như ở mục Xác thực và phân quyền. Chưa đăng nhập nhận 401, giáo vụ nhận 403.

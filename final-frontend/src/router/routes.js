@@ -21,7 +21,7 @@ export const routes = [
   { path: '/', name: 'root', component: Empty },
   { path: '/login', name: 'login', component: LoginView, meta: { guestOnly: true } },
   { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView, meta: { guestOnly: true } },
-  // No12. A signed-in account goes to its home page: the profile screen (No14) is not built yet.
+  // No12. The guard sends a signed-in user to the profile screen and an admin to the admin home page.
   { path: '/register', name: 'register', component: () => import('@/views/auth/RegisterView.vue'), meta: { guestOnly: true } },
   {
     path: '/admin',
@@ -112,6 +112,12 @@ export const routes = [
         component: () => import('@/views/user/TimetableListView.vue'),
         meta: { loginOnDenied: true },
       },
+      {
+        path: 'profile',
+        name: 'user-profile',
+        component: () => import('@/views/user/ProfileView.vue'),
+        meta: { loginOnDenied: true },
+      },
     ],
   },
   // Opened from the activation email, whoever is signed in.
@@ -133,6 +139,7 @@ export function installGuards(router) {
     }
     if (to.meta.guestOnly) {
       if (to.redirectedFrom?.meta.loginOnDenied || (from.meta.loginOnDenied && role !== from.meta.role)) return true
+      if (to.name === 'register' && role === 'user') return { name: 'user-profile' }
       return role ? homePathFor(role) : true
     }
     const required = to.matched.map((record) => record.meta.role).find(Boolean)

@@ -4,7 +4,7 @@
 
 Đồ án cuối kỳ môn Lập trình Web của nhóm 13. Admin quản lý tài khoản, giảng đường, phòng và môn học. Giáo vụ tìm phòng và xếp thời khóa biểu. PHP kiểm tra quyền ở từng yêu cầu.
 
-Bản tích hợp T4 đạt 33/33 mục kiểm thử kỹ thuật và đang chờ xác nhận nghiệm thu cuối theo [#41](https://github.com/vuha410/team_13_no02/issues/41). Xem [checklist A/B/C](docs/t4/checklist.md) và [hồ sơ xử lý hai lỗi No10](docs/t4/known-issues.md).
+Bản tích hợp T4 đã hoàn thành nghiệm thu với 33/33 mục kiểm thử đạt theo [#41](https://github.com/vuha410/team_13_no02/issues/41). Xem [checklist A/B/C](docs/t4/checklist.md) và [hồ sơ xử lý hai lỗi No10](docs/t4/known-issues.md).
 
 Lịch dự kiến của nhóm gồm T2 (20/12/2026), T4 (03/01/2027), T5 (10/01/2027) và vấn đáp (14/01/2027).
 
