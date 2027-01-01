@@ -14,6 +14,14 @@ class TimetableController
 
     public function index(array $query): never
     {
+        if (array_key_exists('id', $query)) {
+            $detail = $this->model->classDetail(positive_integer($query['id'], 'id'));
+            if ($detail === null) {
+                throw new ApiException(404, 'Không tìm thấy dữ liệu.');
+            }
+            json_response(true, 'Đã tải thông tin lớp học.', $detail);
+        }
+
         $years = $this->catalog->schoolYears();
         $semesters = $this->catalog->semesters();
         if (($query['action'] ?? '') === 'catalog') {

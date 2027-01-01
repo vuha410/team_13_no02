@@ -371,6 +371,17 @@ function require_subject_id(mixed $rawId): int
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)) {
     api_init();
     $method = require_method(['GET', 'POST', 'PUT', 'DELETE']);
+    // No15 shares only the bare detail URL with the admin API.
+    if ($method === 'GET' && array_keys($_GET) === ['id'] && current_admin() === null) {
+        require_user();
+        require_once __DIR__ . '/../model/timetable.php';
+        $detail = (new TimetableModel(db()))->subjectDetail(require_subject_id($_GET['id']));
+        if ($detail === null) {
+            throw new ApiException(404, 'Không tìm thấy dữ liệu.');
+        }
+        json_response(true, 'Đã tải thông tin môn học.', $detail);
+    }
+
     require_admin();
 
     if ($method === 'GET') {

@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import TimetableDetailDialog from './TimetableDetailDialog.vue'
 import api from '@/services/api'
 import { loadSession } from '@/services/auth'
 
@@ -26,6 +27,7 @@ watch(subjects, items => {
 
 const view = ref(route.query.view === 'list' ? 'list' : 'grid')
 const items = ref([])
+const detail = ref(null)
 const busy = ref(false)
 const error = ref('')
 const page = ref(1)
@@ -172,8 +174,8 @@ onMounted(() => load())
                 <template v-for="(lane, j) in day.lanes" :key="j">
                   <td v-if="lane[i] !== null" :rowspan="lane[i]?.span || 1">
                     <article v-for="item in lane[i]?.classes" :key="item.id">
-                      <strong>{{ item.class_name }}</strong>
-                      <div>{{ item.label }}</div>
+                      <strong><button class="detail-link" @click="detail = { kind: 'timetable', id: item.id }">{{ item.class_name }}</button></strong>
+                      <div><button class="detail-link" @click="detail = { kind: 'subject', id: item.subject_id }">{{ item.label }}</button></div>
                       <p>Phòng {{ item.room_no }} · {{ item.student_count }}/{{ item.seats }} chỗ · tiết {{ item.start_lesson }}–{{ item.end_lesson }}</p>
                       <RouterLink class="btn btn-secondary btn-sm" :to="{ name: 'user-timetable-edit', params: { id: item.id } }">Sửa</RouterLink>
                       <button class="btn btn-danger-soft btn-sm" @click="remove(item)">Xóa</button>
@@ -196,8 +198,8 @@ onMounted(() => load())
             <tbody>
               <tr v-for="(item, i) in visible" :key="item.id">
                 <td>{{ offset + i + 1 }}</td>
-                <td>{{ item.class_name }}</td>
-                <td>{{ item.label }}</td>
+                <td><button class="detail-link" @click="detail = { kind: 'timetable', id: item.id }">{{ item.class_name }}</button></td>
+                <td><button class="detail-link" @click="detail = { kind: 'subject', id: item.subject_id }">{{ item.label }}</button></td>
                 <td>{{ item.teacher_name }}</td>
                 <td>Thứ {{ item.week_day }}</td>
                 <td>{{ item.start_lesson }}–{{ item.end_lesson }}</td>
@@ -222,6 +224,7 @@ onMounted(() => load())
         </nav>
       </template>
     </div>
+    <TimetableDetailDialog v-if="detail" v-bind="detail" @close="detail = null" />
   </section>
 </template>
 
@@ -252,6 +255,19 @@ onMounted(() => load())
 .schedule strong { color: var(--color-primary-dark); }
 .schedule p { margin: 5px 0; }
 .pagination { flex-wrap: wrap; }
+.detail-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.detail-link:is(:hover, :focus-visible) { text-decoration: underline; }
+.detail-link::after { content: ' ⓘ'; visibility: hidden; }
+.detail-link:is(:hover, :focus-visible)::after { visibility: visible; }
 @media (max-width: 440px) {
   .subject { grid-column: auto; }
 }
