@@ -8,13 +8,13 @@ Phần A lo mọi việc liên quan đến tài khoản: đăng nhập, phân qu
 
 | Mục | Mức | Mốc | Trạng thái | PR |
 |---|---|---|---|---|
-| No1 · Đăng nhập, đăng xuất, phân quyền, hai trang chủ | Bắt buộc | T2 | Xong | #13, #14, #21 |
+| No1 · Đăng nhập, đăng xuất, phân quyền, hai trang chủ | Bắt buộc | T2 | Xong | #13, #14, #21, #73 |
 | No1 · Quên mật khẩu | Bắt buộc | T4 | Xong | #44 |
 | No11 · Quản lý user, cấp lại mật khẩu qua email | Bắt buộc | T4 | Xong | #53 |
 | No12 · Đăng ký, gửi email kích hoạt | Bắt buộc | T4 | Xong | #52 |
 | No13 · Kích hoạt tài khoản | Bắt buộc | T4 | Xong | #45 |
 | No14 · Hồ sơ, đổi mật khẩu | Bắt buộc | T5 | Xong | #65 |
-| Batch xóa tài khoản chưa kích hoạt | Nâng cao | T5 | Chưa làm | — |
+| Batch xóa tài khoản chưa kích hoạt | Nâng cao | T5 | Xong | #72 |
 
 Ngoài các màn trên, phần A còn có dịch vụ gửi email dùng chung (#43) và bộ giao diện dùng chung cho cả ứng dụng (#27).
 
@@ -41,6 +41,8 @@ Quyền được kiểm tra ở PHP trong từng yêu cầu, bằng `require_adm
 *Hình A1. Bước xác nhận thông tin đăng ký.*
 
 **Kích hoạt** dùng mã ngẫu nhiên 64 ký tự và chỉ thành công một lần. Trang kích hoạt gọi API bằng `POST`, nên phần mềm quét thư mở trước liên kết bằng `GET` không làm mất mã.
+
+**Dọn tài khoản quá hạn.** Một batch PHP chạy bằng dòng lệnh, lập lịch mỗi giờ, xóa các tài khoản chưa kích hoạt đã tạo quá 24 giờ. Điều kiện được kiểm tra lại ngay trong câu `DELETE`, nên tài khoản vừa kích hoạt không bị xóa nhầm. Ảnh chỉ bị xóa sau khi MySQL đã ghi xong. Mỗi lượt chạy ghi một dòng nhật ký. Gọi batch qua trình duyệt thì nhận 404.
 
 ### 2.3. Cấp lại mật khẩu
 
@@ -73,8 +75,11 @@ Kiểm thử chạy trên MySQL 8.4 và PHP 8.6 với dữ liệu mẫu của nh
 | No11 · Quản lý user | API 76/76, giao diện 37/37 | `6f27dc0` |
 | No12 · Đăng ký | API 72/72, giao diện 30/30 | `3df385a` |
 | No14 · Hồ sơ, đổi mật khẩu | API 96/96, giao diện 43/43 | `48d9ff7` |
+| Batch xóa tài khoản chưa kích hoạt | 50/50 | `4dc318c` |
 
-Sau hai bản này, No11 và No12 còn được cập nhật khi gộp `main` và khi sửa lỗi ở mục 4. Các ca chính đã chạy lại trên bản cập nhật và đều đạt. Bộ ca của No14 gồm cả phần chạy lại đăng ký và xóa user. Ở bản `48d9ff7`, các ca API chạy trên cả PHP 8.6.0 và 8.0.30, các ca giao diện chạy trên PHP 8.0.30.
+Sau hai bản ghi trong bảng, No11 và No12 còn được cập nhật khi gộp `main` và khi sửa lỗi ở mục 4. Các ca chính đã chạy lại trên bản cập nhật và đều đạt. Bộ ca của No14 gồm cả phần chạy lại đăng ký và xóa user. Ở bản `48d9ff7`, các ca API chạy trên cả PHP 8.6.0 và 8.0.30, các ca giao diện chạy trên PHP 8.0.30.
+
+**Nghiệm thu T5.** Ngày 01/01/2027, toàn bộ phần A được chạy lại trên `main` `cb1a4ba` với PHP 8.6.0, MySQL 8.4.13, Node 26.14.0 và Chromium: API và SQL đạt 140/140, giao diện đạt 61/61. Lượt này gồm cả batch ([kết quả ở #61](https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8284247807)). Thư trong lượt này gửi qua hộp thư giả Mailpit, không gửi lại qua Gmail. Phần mã gửi thư không đổi kể từ T4, nên bằng chứng email thật vẫn lấy từ lần thử với Gmail dưới đây.
 
 **Email thật.** Ngày 24/12/2026, bản tích hợp `a0bb54b` được thử với Gmail. Hộp thư nhận đúng 5 thư: 4 thư kích hoạt và 1 thư mật khẩu mới. Liên kết kích hoạt dùng được một lần, mở lại thì bị từ chối. Mật khẩu trong thư đăng nhập được.
 
@@ -96,9 +101,11 @@ Sau hai bản này, No11 và No12 còn được cập nhật khi gộp `main` v�
 
 **Ảnh quá lớn bị báo thành mất kết nối.** Với ảnh trên 8 MB, máy chủ PHP từ chối trước khi mã của nhóm chạy, nên Vue báo “Không kết nối được máy chủ”. Lỗi được phát hiện khi làm No14 và đã sửa ở cả màn đăng ký lẫn màn hồ sơ trong #65.
 
+**Sai vai trò nhưng không về trang đăng nhập.** Khi chạy thử cho T5, giáo vụ gõ thẳng `/admin` hoặc URL của hai màn giảng đường, và admin gõ `/user`, đều bị đưa về trang chủ của mình thay vì trang đăng nhập như đề yêu cầu. Dữ liệu không bị lộ vì API vẫn chặn. #73 sửa ở hai route cha nên các màn con đều được áp dụng.
+
 ## 5. Hạn chế
 
-- Chưa có batch dọn tài khoản chưa kích hoạt. Tài khoản quá 1 ngày vẫn nằm trong bảng `users` cho đến khi email đó được đăng ký lại hoặc admin xóa.
+- Batch dọn tài khoản chỉ chạy khi máy chủ đã được đặt lịch. Lịch bằng cron trên Linux đã chạy thử được. Trên Windows mới thử tạo và xóa lịch, chưa để batch tự chạy.
 - Giới hạn 5 yêu cầu quên mật khẩu trong 10 phút tính theo phiên như đề yêu cầu, nên xóa cookie thì đếm lại từ đầu. Đăng nhập sai chưa bị giới hạn số lần.
 - Đổi mật khẩu không đăng xuất các thiết bị khác đang đăng nhập.
 - Admin bị tắt kích hoạt trong MySQL vẫn giữ phiên hiện tại cho đến khi đăng xuất hoặc phiên hết hạn. Chỉ tài khoản giáo vụ được kiểm tra lại ở mỗi yêu cầu.
@@ -119,8 +126,10 @@ Sau hai bản này, No11 và No12 còn được cập nhật khi gộp `main` v�
 | [#52](https://github.com/vuha410/team_13_no02/pull/52) | No12 · Đăng ký tài khoản | 24/12/2026 |
 | [#53](https://github.com/vuha410/team_13_no02/pull/53) | No11 · Quản lý user | 24/12/2026 |
 | [#65](https://github.com/vuha410/team_13_no02/pull/65) | No14 · Hồ sơ và đổi mật khẩu | 01/01/2027 |
+| [#73](https://github.com/vuha410/team_13_no02/pull/73) | Sai vai trò thì về trang đăng nhập | 01/01/2027 |
+| [#72](https://github.com/vuha410/team_13_no02/pull/72) | Batch xóa tài khoản chưa kích hoạt | 01/01/2027 |
 
-**Review và kiểm thử chéo.** Thắng review 18 PR của hai thành viên còn lại, gồm 14 PR của Hà và 4 PR của Duy. Hai việc có ảnh hưởng nhiều nhất đến bản tích hợp:
+**Review và kiểm thử chéo.** Thắng review 19 PR của hai thành viên còn lại, gồm 14 PR của Hà và 5 PR của Duy. Hai việc có ảnh hưởng nhiều nhất đến bản tích hợp:
 
 - Khi review màn sửa môn học ([#54](https://github.com/vuha410/team_13_no02/pull/54)), phát hiện deadlock khi nhiều admin sửa các môn khác nhau cùng lúc. Duy đã sửa trước khi gộp. Lần review này cũng nêu nguy cơ sửa môn làm sai lịch đã xếp, về sau được xác nhận là hai lỗi của No10.
 - Kiểm thử bản sửa hai lỗi đó ([#56](https://github.com/vuha410/team_13_no02/pull/56)): 50 trên 50 ca API và SQL đạt trên MySQL 8.4.13 và PHP 8.6.0, 240 vòng thao tác đồng thời không để lại dữ liệu sai. Hà dùng kết quả này để duyệt PR.
