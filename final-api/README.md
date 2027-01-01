@@ -345,6 +345,42 @@ Chỉ giáo vụ đang hoạt động gọi được (`require_user()`): khách 
 - Đổi mật khẩu xong gọi `session_regenerate_id(true)`. Phiên hiện tại vẫn đăng nhập với cookie mới. Phiên ở thiết bị khác không bị đăng xuất.
 - Quy tắc tên, mật khẩu, ảnh và việc lưu, xóa tệp nằm trong `app/common/account_form.php`, dùng chung với đăng ký (No12) và quản lý user (No11).
 
+## Batch xóa tài khoản chưa kích hoạt (`batch/delete_inactive_users.php`)
+
+Xóa tài khoản `status = 0` đăng ký quá 1 ngày (`created < NOW() - INTERVAL 1 DAY`) cùng tệp avatar. Chỉ chạy bằng PHP CLI, gọi qua trình duyệt nhận 404. Chạy tay từ thư mục `final-api`:
+
+```bash
+php batch/delete_inactive_users.php
+```
+
+| Kết quả | Mã thoát | Dòng trong `batch/log/delete_inactive_users.log` |
+|---|---|---|
+| Xong, kể cả khi không có tài khoản nào quá hạn | 0 | `2027-01-01 10:00:00  deleted 2 users` |
+| Lỗi DB, không xóa gì | 1 | `2027-01-01 10:00:00  ERROR database error 2002, see the PHP error log` |
+
+- Batch đọc danh sách quá hạn, rồi xóa từng dòng theo `id` với cùng điều kiện, trong một transaction. Tài khoản được kích hoạt giữa chừng không bị xóa và vẫn còn ảnh.
+- Ảnh chỉ bị xóa sau khi commit, và chỉ của những dòng thực sự đã xóa.
+- Gặp deadlock (`1213`) thì chạy lại, tối đa 3 lần.
+- Nhật ký chỉ ghi số lượng hoặc mã lỗi, không ghi email. Chi tiết lỗi nằm trong log lỗi của PHP (`error_log()`). Tệp nhật ký không đưa vào git.
+
+### Lập lịch chạy mỗi giờ, phút 0
+
+Linux, thêm vào `crontab -e`. Dùng đường dẫn đầy đủ tới PHP (xem bằng `which php`) và sửa đường dẫn dự án theo máy:
+
+```cron
+0 * * * * /usr/bin/php /var/www/final-api/batch/delete_inactive_users.php
+```
+
+Windows, chạy một lần trong Command Prompt và sửa hai đường dẫn theo máy:
+
+```bat
+schtasks /Create /TN "delete_inactive_users" /SC HOURLY /ST 00:00 /TR "C:\xampp\php\php.exe C:\xampp\htdocs\final-api\batch\delete_inactive_users.php"
+```
+
+Chạy thử ngay bằng `schtasks /Run /TN "delete_inactive_users"`, gỡ lịch bằng `schtasks /Delete /TN "delete_inactive_users"`. Nếu đường dẫn có dấu cách, tạo tác vụ trong giao diện Task Scheduler.
+
+Tài khoản chạy lịch cần quyền ghi vào `batch/log` và quyền xóa tệp trong `web/avatar`.
+
 ## API tìm kiếm giảng đường (No2)
 
 Chỉ admin được gọi `/app/controller/building.php`; dùng cookie phiên như ở mục Xác thực và phân quyền. Chưa đăng nhập nhận 401, giáo vụ nhận 403.
