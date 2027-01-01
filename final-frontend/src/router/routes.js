@@ -12,6 +12,7 @@ const Empty = { render: () => null }
 /**
  * Route table. `meta.role` restricts a route (and its children) to one role,
  * `meta.guestOnly` is for pages that only make sense when signed out.
+ * `meta.loginOnDenied` keeps a wrong role on Login instead of its own home page; the children inherit it.
  *
  * To add a screen, push a child under the admin or user layout route, e.g.
  *   { path: 'classrooms', name: 'admin-classrooms', component: () => import('@/views/admin/ClassroomListView.vue') }
@@ -26,7 +27,7 @@ export const routes = [
   {
     path: '/admin',
     component: MainLayout,
-    meta: { role: 'admin' },
+    meta: { role: 'admin', loginOnDenied: true },
     children: [
       { path: '', name: 'admin-home', component: AdminHomeView },
       { path: 'buildings', name: 'admin-buildings', component: () => import('@/views/admin/BuildingListView.vue') },
@@ -90,7 +91,7 @@ export const routes = [
   {
     path: '/user',
     component: MainLayout,
-    meta: { role: 'user' },
+    meta: { role: 'user', loginOnDenied: true },
     children: [
       { path: '', name: 'user-home', component: UserHomeView },
       {
