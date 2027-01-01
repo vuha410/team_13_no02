@@ -63,6 +63,13 @@ export async function login(loginId, password) {
   return res.data
 }
 
+/** Show a saved profile (No14) in the header and the home page without asking the server again. */
+export function updateAccount({ name, avatar }) {
+  if (auth.account) {
+    Object.assign(auth.account, { name, avatar })
+  }
+}
+
 /**
  * Sign out on the server and always drop the local state, even if the
  * request fails, so the UI never shows a signed-in header after Logout.

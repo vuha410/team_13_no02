@@ -65,11 +65,12 @@ VITE_API_BASE_URL=http://localhost/final-api
 | `/admin/subjects/edit/:id?` | `admin` | `views/admin/SubjectRegisterView.vue` (sửa thông tin môn học theo `id`; thiếu `id` chuyển về `/admin/subjects`) |
 | `/admin/users` | `admin` | `views/admin/UserListView.vue` (No11: tìm user, khóa / mở khóa, xóa, reset mật khẩu, bấm avatar xem ảnh lớn) |
 | `/user` | `user` (giáo vụ) | `views/user/UserHomeView.vue` |
+| `/user/profile` | `user` | `views/user/ProfileView.vue` (No14: sửa tên hiển thị, avatar và đổi mật khẩu của chính mình) |
 | `/activate?token=...` | Mọi người | `views/auth/ActivateView.vue` (mở từ email kích hoạt, gọi API một lần khi mở trang) |
 | `/` | | Chuyển tới trang chủ theo vai trò, hoặc `/login` nếu chưa đăng nhập |
 
-- **Trạng thái đăng nhập:** `src/services/auth.js` (`auth.account`, `loadSession()`, `login()`, `logout()`). Server là nguồn đúng: phiên được hỏi lại bằng `GET session.php` khi mở trang. `account.role` là `admin` hoặc `user`; `account.login_at` có dạng `Y-m-d H:i`.
-- **Guard** (`src/router/routes.js`): chưa đăng nhập hoặc sai vai trò thì về `/login`; đã đăng nhập mà vào `/login`, `/forgot-password` hoặc `/register` thì về trang chủ của mình (màn Hồ sơ No14 chưa có). Guard chỉ cải thiện điều hướng, quyền thật vẫn do PHP kiểm tra ở từng API.
+- **Trạng thái đăng nhập:** `src/services/auth.js` (`auth.account`, `loadSession()`, `login()`, `logout()`, `updateAccount()` để header đổi theo hồ sơ vừa lưu). Server là nguồn đúng: phiên được hỏi lại bằng `GET session.php` khi mở trang. `account.role` là `admin` hoặc `user`; `account.login_at` có dạng `Y-m-d H:i`.
+- **Guard** (`src/router/routes.js`): chưa đăng nhập hoặc sai vai trò thì về `/login`; đã đăng nhập mà vào `/login`, `/forgot-password` hoặc `/register` thì về trang chủ của mình, riêng giáo vụ vào `/register` thì chuyển sang Hồ sơ (`/user/profile`). Guard chỉ cải thiện điều hướng, quyền thật vẫn do PHP kiểm tra ở từng API.
 - **401/403 từ API khác** được xử lý ở `src/main.js` bằng `setUnauthorizedHandler`: 401 thì xóa phiên và về `/login`; 403 thì về trang chủ của vai trò hiện tại. Form đăng nhập và kiểm tra phiên dùng `skipUnauthorizedHandler: true` để hiện lỗi tại chỗ.
 - **Layout dùng chung:** `src/layouts/MainLayout.vue` gồm `src/components/AppHeader.vue` (avatar, tên, giờ đăng nhập, menu con `My Profile` / `Logout`, menu chính theo vai trò). Admin không có avatar nên luôn dùng icon mặc định; giáo vụ dùng `{VITE_API_BASE_URL}/web/avatar/{users.avatar}`, rỗng hoặc lỗi ảnh thì dùng icon mặc định.
 
@@ -100,7 +101,7 @@ Mọi màn quản trị dùng chung một bộ class với theme xanh–tím (bi
 | Luồng đăng ký | `steps` (dùng `aria-current="step"` và `is-done`), `confirm-list` | Thanh bước Nhập thông tin → Xác nhận → Hoàn tất và bảng xác nhận |
 | Khác | `text-muted`, `text-strong` | Chữ phụ, chữ đậm |
 
-Icon dùng component `src/components/AppIcon.vue`, ví dụ `<AppIcon name="building" :size="20" />`. Các icon có sẵn: `building`, `classroom`, `subject`, `users`, `calendar`, `home`, `plus`, `list`, `search`. Muốn thêm icon thì thêm đường vẽ SVG (khung 24×24) vào `PATHS`. Icon của các mục menu khai báo bằng khóa `icon` trong `src/config/menu.js`.
+Icon dùng component `src/components/AppIcon.vue`, ví dụ `<AppIcon name="building" :size="20" />`. Các icon có sẵn: `building`, `classroom`, `subject`, `users`, `user`, `calendar`, `home`, `plus`, `list`, `search`. Muốn thêm icon thì thêm đường vẽ SVG (khung 24×24) vào `PATHS`. Icon của các mục menu khai báo bằng khóa `icon` trong `src/config/menu.js`.
 
 Không đặt tên class riêng trùng các tên trên. Nếu bắt buộc phải trùng, style `scoped` của view sẽ ghi đè style chung.
 

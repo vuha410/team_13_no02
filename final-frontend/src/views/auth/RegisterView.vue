@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
-import api, { ApiError } from '@/services/api'
+import api, { ApiError, isAvatarTooLarge } from '@/services/api'
 import AppIcon from '@/components/AppIcon.vue'
 
 const endpoint = '/app/controller/register.php'
@@ -68,8 +68,7 @@ async function submit(action) {
       stage.value = 'done'
     }
   } catch (err) {
-    if (err instanceof ApiError && err.status === 413) {
-      // php -S rejects a body over post_max_size before the API runs; only the avatar can be that large.
+    if (isAvatarTooLarge(err, avatar.value)) {
       fieldErrors.value = { avatar: 'Avatar không vượt quá 2MB.' }
       stage.value = 'input'
     } else if (err instanceof ApiError && !err.isNetworkError) {

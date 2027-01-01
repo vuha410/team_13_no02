@@ -11,6 +11,7 @@ export const MENU = {
   ],
   user: [
     { label: 'Thời khóa biểu', to: '/user/timetable', hint: 'Tìm kiếm · Đăng ký · Sửa', icon: 'calendar' },
+    { label: 'Hồ sơ', to: '/user/profile', hint: 'Tên hiển thị · Avatar · Mật khẩu', icon: 'user' },
   ],
 }
 
