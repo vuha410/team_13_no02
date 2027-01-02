@@ -129,7 +129,7 @@ Hai lỗi No10 của mốc trước nằm trong [hồ sơ xử lý lỗi T4](../
 - [x] Cài thử từ thư mục trống trên `535e846`: cài và chạy được, demo đạt 25/25 ([kết quả của Thắng][CT]).
 - [x] Checklist BB/NC và kết quả kiểm thử.
 - [x] Báo cáo [phần A](bao-cao-phan-a.md), [phần B](bao-cao-phan-b.md) và [phần C](bao-cao-phan-c.md).
-- [ ] Báo cáo chung và bảng đóng góp của ba thành viên (#63).
+- [ ] [Báo cáo chung và bảng đóng góp của ba thành viên](bao-cao-cuoi-ky.md) (#63).
 - [ ] Quyết định giữ hay bỏ `announcement.php` trong gói nộp.
 - [ ] Cả nhóm diễn tập demo trên bản cuối và xác nhận gói nộp.
 

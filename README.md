@@ -116,7 +116,7 @@ Nạp lại dữ liệu mẫu trước khi demo. Các tên dưới đây chưa c
 ## 9. Tài liệu liên quan
 
 - [Checklist BB/NC và kết quả kiểm thử T5](docs/t5/checklist.md)
-- Báo cáo T5: [phần A](docs/t5/bao-cao-phan-a.md), [phần B](docs/t5/bao-cao-phan-b.md), [phần C](docs/t5/bao-cao-phan-c.md)
+- Báo cáo T5: [báo cáo cuối kỳ](docs/t5/bao-cao-cuoi-ky.md), [phần A](docs/t5/bao-cao-phan-a.md), [phần B](docs/t5/bao-cao-phan-b.md), [phần C](docs/t5/bao-cao-phan-c.md)
 - [Checklist T4](docs/t4/checklist.md) và [hồ sơ xử lý hai lỗi No10](docs/t4/known-issues.md)
 - [Cài đặt cơ sở dữ liệu](database/README.md)
 - [API PHP và phân quyền](final-api/README.md)
