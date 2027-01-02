@@ -51,11 +51,20 @@ Mỗi dòng là một lượt chạy riêng. Các bộ ca có phần trùng nhau
 | Phần | Người chạy | Bản mã | Môi trường | Kết quả | Người rà |
 |---|---|---|---|---|---|
 | A | [Thắng][A] | `cb1a4ba` | PHP 8.6.0, MySQL 8.4.13, Node 26.14.0, Chromium 156 | API và SQL 140/140, giao diện 61/61 | [Duy][B] |
-| B, sau #68 | [Duy][B] | `ae4b932` | PHP 8.0.30, MariaDB 10.4.32 | HTTP 28/28 | [Hà][B60] |
+| B, sau #68 | [Duy][B] | `ae4b932` | PHP 8.0.30, MariaDB 10.4.32 (*) | HTTP 28/28 | [Hà][TK] |
 | C và tích hợp | [Hà][C] | `cb1a4ba` | Windows 11, PHP 8.6.1, MySQL 8.4.13, Node 26.15.1, Edge 159 | API và SQL 100/100, giao diện 18/18 nhóm | [Thắng][RC] |
 | C, kiểm tra độc lập | [Thắng][RC] | `cb1a4ba` | PHP 8.6.0, MySQL 8.4.13, Node 26.14.0, Chromium 156 | API và SQL 110/110, giao diện 57/57 | |
 
-Phần B được [Hà xác nhận đạt][B60] dựa trên lượt tích hợp ở trên và các kết quả trước đó trên PHP 8.6: [nghiệm thu T4](../t4/checklist.md), 50/50 ca API và SQL cùng 240 vòng đồng thời [ở #56][V]. Từ sau #56, mã của phần B chỉ đổi ở điều hướng route và quyền đọc chi tiết môn cho Giáo vụ.
+(*) Bản SQL thử trên MariaDB đổi collation sang `utf8mb4_unicode_ci`.
+
+Trước lượt 28/28, [Hà đã xác nhận phần B đạt][B60] dựa trên lượt tích hợp ở trên và các kết quả sau:
+
+- [Nghiệm thu T4](../t4/checklist.md).
+- [#56][V] trên PHP 8.6.0 và MySQL 8.4.13: 50/50 ca API và SQL, 240 vòng đồng thời.
+- [#60][D60] tại `cb1324f` trên PHP 8.0.30 và MariaDB 10.4.32 (*): phân quyền 14/14 endpoint, đồng bộ thiết bị và rollback đều đạt. Giao diện Vue chỉ được kiểm tra bằng cách đọc mã.
+- [#66](https://github.com/vuha410/team_13_no02/pull/66) tại `fb79de5`, đã gộp ở `0e03f9f`: điều hướng route 18/18 và `npm run build` đạt (72 module).
+
+Từ sau #56, mã của phần B chỉ đổi ở điều hướng route và quyền đọc chi tiết môn cho Giáo vụ.
 
 ### Luồng nghiệm thu của đề
 
@@ -127,6 +136,7 @@ Hai lỗi No10 của mốc trước nằm trong [hồ sơ xử lý lỗi T4](../
 [A]: https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8284247807
 [B]: https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8285446245
 [B60]: https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8285384720
+[D60]: https://github.com/vuha410/team_13_no02/issues/60#issuecomment-8153842295
 [C]: https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8284788634
 [RC]: https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8285078253
 [TK]: https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8285612976
