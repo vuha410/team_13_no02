@@ -77,7 +77,7 @@ Kiểm thử chạy trên MySQL 8.4 và PHP 8.6 với dữ liệu mẫu của nh
 | No14 · Hồ sơ, đổi mật khẩu | API 96/96, giao diện 43/43 | `48d9ff7` |
 | Batch xóa tài khoản chưa kích hoạt | 50/50 | `4dc318c` |
 
-Sau hai bản ghi trong bảng, No11 và No12 còn được cập nhật khi gộp `main` và khi sửa lỗi ở mục 4. Các ca chính đã chạy lại trên bản cập nhật và đều đạt. Bộ ca của No14 gồm cả phần chạy lại đăng ký và xóa user. Ở bản `48d9ff7`, các ca API chạy trên cả PHP 8.6.0 và 8.0.30, các ca giao diện chạy trên PHP 8.0.30.
+Sau hai bản đầu trong bảng, No11 và No12 còn được cập nhật khi gộp `main` và khi sửa lỗi ở mục 4. Các ca chính đã chạy lại trên bản cập nhật và đều đạt. Bộ ca của No14 gồm cả phần chạy lại đăng ký và xóa user. Ở bản `48d9ff7`, các ca API chạy trên cả PHP 8.6.0 và 8.0.30, các ca giao diện chạy trên PHP 8.0.30.
 
 **Nghiệm thu T5.** Ngày 01/01/2027, toàn bộ phần A được chạy lại trên `main` `cb1a4ba` với PHP 8.6.0, MySQL 8.4.13, Node 26.14.0 và Chromium: API và SQL đạt 140/140, giao diện đạt 61/61. Lượt này gồm cả batch ([kết quả ở #61](https://github.com/vuha410/team_13_no02/issues/61#issuecomment-8284247807)). Thư trong lượt này gửi qua hộp thư giả Mailpit, không gửi lại qua Gmail. Phần mã gửi thư không đổi kể từ T4, nên bằng chứng email thật vẫn lấy từ lần thử với Gmail dưới đây.
 
